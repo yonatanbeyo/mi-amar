@@ -913,7 +913,7 @@ export function openWrapped() {
   P.opts?.music?.pause();
   const host = layer("pmw"), sr = host.attachShadow({ mode: "open" });
   W = { D: P.wrapped, host, root: sr as any, cur: -1, t0: 0, paused: false, pausedAt: 0, timers: [] as any[], raf: 0, slides: [] as any[], ac: null as any, fav: null as any };
-  W.root.innerHTML = `<style>${WCSS}</style><div class="pw-ph"><div class="pw-bg"></div><div class="pw-blob a"></div><div class="pw-blob b"></div><div class="pw-shapes"><i class="sh1"></i><i class="sh2"></i><i class="sh3"></i><i class="sh4"></i></div><div class="pw-dust">${Array.from({ length: 22 }, (_, k) => `<i style="left:${(k * 47) % 100}%;--s:${2 + (k % 4)}px;--t:${7 + (k % 6)}s;--dl:-${(k * 1.3).toFixed(1)}s"></i>`).join("")}</div><div class="pw-band"></div><div class="pw-leak"></div><div class="pw-wipe"></div><div class="pw-flash"></div><div class="pw-grain"></div><div class="pw-bars"></div>
+  W.root.innerHTML = `<style>${WCSS}</style><div class="pw-ph"><div class="pw-bg"></div><div class="pw-blob a"></div><div class="pw-blob b"></div><div class="pw-shapes"><i class="sh1"></i><i class="sh2"></i><i class="sh3"></i><i class="sh4"></i></div><div class="pw-dust">${Array.from({ length: 22 }, (_, k) => `<i style="left:${(k * 47) % 100}%;--s:${2 + (k % 4)}px;--t:${7 + (k % 6)}s;--dl:-${(k * 1.3).toFixed(1)}s"></i>`).join("")}</div><div class="pw-band"></div><div class="pw-leak"></div><div class="pw-wipe"></div><div class="pw-shut"><i></i><i></i><i></i><i></i><i></i></div><div class="pw-flash"></div><div class="pw-grain"></div><div class="pw-bars"></div>
     <div class="pw-hud"><div class="pw-who"><span class="pw-dot">💬</span><span>${esc(P.name || "הקבוצה")} <span class="pw-meta">סיכום ${W.D.year}</span></span></div><div class="pw-row"><button class="pw-ib" id="pw-mute" aria-label="השתקה">🔊</button><button class="pw-ib" id="pw-x" aria-label="סגירה">✕</button></div></div>
     <div class="pw-pill"></div><div class="pw-stage"></div><canvas class="pw-fx"></canvas><div class="pw-toast"></div>
     <div class="pw-start">${budSvg("party", 150)}<div class="pw-wm" dir="ltr"><small>WhatsApp</small><b>Wrapped</b></div><div class="st l w" style="--c:var(--pw-yellow)">${W.D.year}</div><div class="st s">הסיכום של הקבוצה</div>
@@ -996,9 +996,17 @@ function build() {
     <div class="st m slap" style="--d:.15s">בינתיים, בחלק הסגור…</div>
     <div class="tr-deck" id="ptr">${T.map((t, i) => `<div class="tr-c" style="--i:${i};--c:${t.c}"><span class="tr-e">${t.e}</span><span class="tr-t">${t.t}</span><span class="tr-w">${t.w}</span>${t.v ? `<span class="tr-v">${t.v}</span>` : ""}<i class="tr-lk">🔒</i></div>`).join("")}</div>
     <p class="sub r tr-end" style="--d:${(1.1 + T.length * 1.05).toFixed(2)}s">ועוד ${fmt(Math.max(T.length, more - 1))} שקופיות. עם כל השמות.</p>`,
-    enter() { sfx("rise"); const cs = [...W.root.querySelectorAll("#ptr .tr-c")] as HTMLElement[];
-      cs.forEach((c, i) => later(() => { cs.forEach((x, k) => { x.classList.toggle("show", k === i); x.classList.toggle("gone", k < i); }); sfx("glitch"); vib(12); }, 700 + i * 1050));
-      later(() => { W.root.querySelector("#ptr")?.classList.add("all"); cs.forEach((x) => x.classList.remove("show", "gone")); sfx("boom"); confetti(60, ["#ffd23f", "#ff3d7f", "#fff"]); }, 700 + cs.length * 1050); } }); }
+    enter() { sfx("rise"); const deck = W.root.querySelector("#ptr") as HTMLElement, cs = [...deck.querySelectorAll(".tr-c")] as HTMLElement[], fl = W.root.querySelector(".pw-flash"), tl = W.tl || gsap.timeline();
+      if (RM()) { deck.classList.add("all"); return; }
+      gsap.set(cs, { autoAlpha: 0 });
+      cs.forEach((c, i) => { const t = .7 + i * 1.05, last = i === cs.length - 1;
+        tl.fromTo(c, { autoAlpha: 0, y: 460, rotation: gsap.utils.random(-25, 25), rotationY: -170, scale: .6, transformPerspective: 900 }, { autoAlpha: 1, y: 0, rotation: gsap.utils.random(-4, 4), rotationY: 0, scale: 1, duration: .6, ease: "back.out(1.5)" }, t)
+          .call(() => { sfx("glitch"); vib(12); }, undefined, t + .05)
+          .fromTo(fl, { opacity: .32 }, { opacity: 0, duration: .25, ease: "power2.out" }, t + .45)
+          .fromTo(c.querySelector(".tr-e"), { scale: .2, rotation: -40 }, { scale: 1, rotation: 0, duration: .7, ease: "elastic.out(1, .4)" }, t + .25);
+        if (!last) tl.to(c, { x: -460, y: -60, rotation: -32, autoAlpha: 0, duration: .45, ease: "power3.in" }, t + .9); });
+      tl.call(() => { gsap.set(cs, { clearProps: "all" }); deck.classList.add("all"); sfx("boom"); confetti(70, ["#ffd23f", "#ff3d7f", "#fff"]);
+        gsap.from(cs, { scale: 0, rotation: () => gsap.utils.random(-40, 40), y: 120, autoAlpha: 0, duration: .6, ease: "back.out(2)", stagger: { each: .06, from: "center" } }); }, undefined, .7 + cs.length * 1.05); } }); }
   if (!P.on) S.push({ lock: 1, bg: "#17112e", band: "#2a1f55", bt: "30%", dur: 0, html: (cliff ? `
     <div class="lbl r">השקופית הבאה: ${cliff.t}</div>
     <div class="cliff z" style="--d:.2s"><span class="bl">${nm(cliff.a)}</span><small>${cliff.mid}</small><span class="bl">${nm(cliff.b)}</span><b class="num" id="pcl">0</b><em>${cliff.u}</em><i class="lk">🔒</i></div>
@@ -1285,9 +1293,12 @@ function go(i: number) {
   W.timers.forEach(clearTimeout); W.timers = [];
   const stage = W.root.querySelector(".pw-stage");
   // fast tapping: anything already leaving goes now, so slides never pile up on each other
-  const tr = i === 0 || RM() ? 0 : [1, 2, 3][i % 3]; W.tr = tr;
+  const tr = i === 0 || RM() ? 0 : [1, 2, 3, 4][i % 4]; W.tr = tr;
   stage.querySelectorAll(".slide").forEach((old: HTMLElement) => { if (old.classList.contains("leave")) old.remove(); else { old.classList.remove("t0", "t1", "t2", "t3"); old.classList.add("leave", "t" + tr); setTimeout(() => old.remove(), 520); } });
-  W.cur = i; const s = W.slides[i]; if (s.guess) { s.answered = 0; s.dur = 0; }
+  W.cur = i; const s = W.slides[i];
+  if (tr === 4) { const bars = [...W.root.querySelectorAll(".pw-shut i")] as HTMLElement[];
+    gsap.timeline().set(bars, { background: s.band, transformOrigin: "50% 0%" }).fromTo(bars, { scaleY: 0 }, { scaleY: 1, duration: .22, ease: "power3.in", stagger: .035 })
+      .set(bars, { transformOrigin: "50% 100%" }).to(bars, { scaleY: 0, duration: .32, ease: "power3.out", stagger: .035 }); } if (s.guess) { s.answered = 0; s.dur = 0; }
   if (tr === 1) { const wp = W.root.querySelector(".pw-wipe") as HTMLElement, x = W.tapX ?? 50, y = W.tapY ?? 60;
     wp.style.background = `radial-gradient(circle at ${x}% ${y}%, ${s.band}, ${s.bg} 70%)`;
     wp.animate([{ clipPath: `circle(0% at ${x}% ${y}%)`, opacity: 1 }, { clipPath: `circle(150% at ${x}% ${y}%)`, opacity: 1, offset: .7 }, { clipPath: `circle(150% at ${x}% ${y}%)`, opacity: 0 }], { duration: 620, easing: "cubic-bezier(.23,1,.32,1)" }); }
@@ -1354,6 +1365,24 @@ function film(root: HTMLElement, i: number) {
       tl.from(e, { scale: 0, rotation: -12, opacity: 0, duration: .55, ease: "back.out(3)" }, t);
     } else tl.from(e, { y: 46, opacity: 0, filter: "blur(10px)", scale: .94, duration: .75 }, t);
   });
+  signature(root, tl);
+}
+/** moves that belong to one slide only */
+function signature(root: HTMLElement, tl: gsap.core.Timeline) {
+  // the calendar: pages flip through the days before landing on the craziest one
+  const cal = root.querySelector(".cal div:last-child") as HTMLElement | null;
+  if (cal) { const fin = cal.textContent || "", t0 = .75; gsap.set(cal, { transformPerspective: 400, transformOrigin: "50% 0%" });
+    for (let k = 0; k < 9; k++) { const t = t0 + k * .085 * (1 + k * .12); tl.to(cal, { rotationX: -88, duration: .05, ease: "power1.in" }, t).call(() => { cal.textContent = k === 8 ? fin : String(1 + Math.floor(Math.random() * 28)); sfx("tick"); }, undefined, t + .05).to(cal, { rotationX: 0, duration: .06 }, t + .05); }
+    tl.fromTo(cal.parentElement, { scale: 1 }, { scale: 1.12, duration: .12, yoyo: true, repeat: 1, ease: "power2.out" }, t0 + 1.35); }
+  // the lock: the teaser card hovers in 3D, the button breathes
+  const cl = root.querySelector(".cliff") as HTMLElement | null;
+  if (cl) tl.to(cl, { rotationY: 9, rotationX: -5, transformPerspective: 800, duration: 2.2, yoyo: true, repeat: -1, ease: "sine.inOut" }, 1.4);
+  const ub = root.querySelector("#punlock") as HTMLElement | null;
+  if (ub) tl.to(ub, { scale: 1.07, duration: .65, yoyo: true, repeat: -1, ease: "sine.inOut" }, 2);
+  // the awards: dealt one by one like cards, the locked ones rattle
+  const aw = [...root.querySelectorAll(".aw")] as HTMLElement[];
+  if (aw.length) { tl.from(aw, { rotationY: 180, scale: .3, y: 90, autoAlpha: 0, transformPerspective: 700, duration: .6, ease: "back.out(1.7)", stagger: { each: .13, onStart: () => sfx("pop") } }, .5);
+    const lk = aw.filter((a) => a.classList.contains("lk")); if (lk.length) tl.to(lk, { rotation: 4, duration: .07, yoyo: true, repeat: 5, ease: "none", stagger: .05 }, .5 + aw.length * .13 + .5); }
 }
 /** the total-messages scene: real messages rain down and pile up, then blow apart */
 function avalanche() {
@@ -2145,6 +2174,9 @@ const WCSS = BUD_CSS + `/* the year summary */
 .pw-shapes .sh4{width:46vmin;height:46vmin;margin:-23vmin;background-image:radial-gradient(circle,#ffffff38 1.8px,transparent 2.2px);background-size:15px 15px;border-radius:50%;-webkit-mask-image:radial-gradient(circle,#000 40%,transparent 70%);mask-image:radial-gradient(circle,#000 40%,transparent 70%)}
 .pw-leak{position:absolute;inset:-20% -40%;z-index:12;pointer-events:none;opacity:0;mix-blend-mode:screen;filter:blur(30px);background:radial-gradient(40% 60% at 40% 50%,#ff9a3c,transparent 70%),radial-gradient(30% 50% at 60% 40%,#ff3d7f,transparent 70%)}
 .pw-ph .wd{display:inline-block}
+.pw-shut{position:absolute;inset:0;z-index:11;display:flex;pointer-events:none}.pw-shut i{flex:1;transform:scaleY(0)}
+.pw-ph .gs .tr-c{transition:none;transform:none}
+.pw-ph .slide.on.t4{animation:pwFocus .75s cubic-bezier(.23,1,.32,1) .2s backwards}
 .pw-ph .gs .r,.pw-ph .gs .z,.pw-ph .gs .slap,.pw-ph .gs .drop{opacity:1;animation:none!important}
 .pw-ph .gs .slap{transform:rotate(var(--rot,-3deg))}.pw-ph .gs .drop{transform:rotate(var(--rot,-4deg))}.pw-ph .gs .z{transform:rotate(var(--rot,0deg))}
 .pw-ph .ch,.pw-ph .wd2{will-change:transform}
@@ -2251,7 +2283,7 @@ const WCSS = BUD_CSS + `/* the year summary */
 @keyframes pwTitle{0%{opacity:0;transform:scale(2.2);filter:blur(14px)}60%{opacity:1;filter:none}100%{opacity:1;transform:none}}
 @keyframes pwSweep{to{transform:translateX(120%)}}
 @media (prefers-reduced-motion:reduce){.pw-grain{animation:none}.pw-ph .cold *{animation-duration:.01s!important;animation-delay:0s!important}}
-.pw-ph .tr-deck{position:relative;width:min(300px,82%);height:250px;perspective:900px}
+.pw-ph .tr-deck{position:relative;width:min(300px,82%);height:250px;perspective:900px;margin-top:18px}
 .pw-ph .tr-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px;border-radius:26px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 85%,#000) ,color-mix(in srgb,var(--c) 45%,#0b0820));border:2px solid #ffffff40;box-shadow:0 20px 50px #0009;opacity:0;transform:translateX(60%) rotateY(-35deg) scale(.85);transition:transform .5s cubic-bezier(.23,1,.32,1),opacity .35s}
 .pw-ph .tr-c.show{opacity:1;transform:none}
 .pw-ph .tr-c.gone{opacity:0;transform:translateX(-70%) rotateY(35deg) scale(.8)}
