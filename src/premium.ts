@@ -890,7 +890,7 @@ export function openWrapped() {
   P.opts?.music?.pause();
   const host = layer("pmw"), sr = host.attachShadow({ mode: "open" });
   W = { D: P.wrapped, host, root: sr as any, cur: -1, t0: 0, paused: false, pausedAt: 0, timers: [] as any[], raf: 0, slides: [] as any[], ac: null as any, fav: null as any };
-  W.root.innerHTML = `<style>${WCSS}</style><div class="pw-ph"><div class="pw-bg"></div><div class="pw-band"></div><div class="pw-bars"></div>
+  W.root.innerHTML = `<style>${WCSS}</style><div class="pw-ph"><div class="pw-bg"></div><div class="pw-blob a"></div><div class="pw-blob b"></div><div class="pw-band"></div><div class="pw-wipe"></div><div class="pw-flash"></div><div class="pw-bars"></div>
     <div class="pw-hud"><div class="pw-who"><span class="pw-dot">💬</span><span>${esc(P.name || "הקבוצה")} <span class="pw-meta">סיכום ${W.D.year}</span></span></div><div class="pw-row"><button class="pw-ib" id="pw-mute" aria-label="השתקה">🔊</button><button class="pw-ib" id="pw-x" aria-label="סגירה">✕</button></div></div>
     <div class="pw-pill"></div><div class="pw-stage"></div><canvas class="pw-fx"></canvas><div class="pw-toast"></div>
     <div class="pw-start">${budSvg("party", 150)}<div class="pw-wm" dir="ltr"><small>WhatsApp</small><b>Wrapped</b></div><div class="st l w" style="--c:var(--pw-yellow)">${W.D.year}</div><div class="st s">הסיכום של הקבוצה</div>
@@ -904,7 +904,7 @@ export function openWrapped() {
   W.root.querySelector("#pw-go").onclick = () => { try { initAudio(); } catch {} sfx("slap"); const st = W.root.querySelector(".pw-start"); st.style.transition = ".45s"; st.style.opacity = 0; st.style.transform = "scale(1.08)"; setTimeout(() => st.remove(), 450); go(0); W.raf = requestAnimationFrame(tick); };
   let downAt = 0;
   ph.addEventListener("pointerdown", (e: PointerEvent) => { if ((e.target as HTMLElement).closest("button,a,.pw-start")) return; downAt = W.pausedAt = performance.now(); W.paused = true; });
-  ph.addEventListener("pointerup", (e: PointerEvent) => { if (!W.paused) return; const held = performance.now() - downAt; W.t0 += performance.now() - W.pausedAt; W.paused = false; if (held < 260 && !(e.target as HTMLElement).closest("button,a")) { const r = ph.getBoundingClientRect(); (e.clientX - r.left) < r.width * .62 ? next() : prev(); } });
+  ph.addEventListener("pointerup", (e: PointerEvent) => { const r = ph.getBoundingClientRect(); W.tapX = Math.round(((e.clientX - r.left) / r.width) * 100); W.tapY = Math.round(((e.clientY - r.top) / r.height) * 100); if (!W.paused) return; const held = performance.now() - downAt; W.t0 += performance.now() - W.pausedAt; W.paused = false; if (held < 260 && !(e.target as HTMLElement).closest("button,a")) { const r = ph.getBoundingClientRect(); (e.clientX - r.left) < r.width * .62 ? next() : prev(); } });
   ph.addEventListener("pointercancel", () => { if (W.paused) { W.t0 += performance.now() - W.pausedAt; W.paused = false; } });
   W.key = (e: KeyboardEvent) => { if (e.key === "ArrowLeft") next(); if (e.key === "ArrowRight") prev(); if (e.key === "Escape") closeWrapped(); };
   addEventListener("keydown", W.key);
@@ -927,7 +927,7 @@ const fillFav = (el: HTMLElement) => { if (W.fav?.url) el.innerHTML = `<img src=
 function build() {
   const D = W.D, p0 = D.people[0], S: any[] = [], nm = (n: string) => esc(plainName(n));
   const big = (n: string) => plainName(n).length > 11 ? "m" : "l";
-  const hit = (ms: number, f = "slap", c = 0) => later(() => { sfx(f); vib(25); if (c) confetti(c); }, ms);
+  const hit = (ms: number, f = "slap", c = 0) => { if (f === "boom" && ms >= 700) later(() => sfx("rise"), ms - 700); later(() => { sfx(f); vib(25); if (c) confetti(c); }, ms); };
   S.push({ free: 1, bg: "#3b2a8f", band: "#7b5cff", bt: "58%", dur: 6500, html: `
     <div class="lbl r" style="--d:.1s">${fmt(D.days)} ימים, ${fmt(D.people.length)} אנשים, צ'אט אחד</div>
     <div class="st xl w slap" style="--d:.3s;--c:var(--pw-yellow)">${D.year}</div>
@@ -956,6 +956,14 @@ function build() {
     : D.duo ? { t: "השיחה הסודית של הלילה 🌙", a: D.duo.a[0], mid: "ו", b: D.duo.a[1], n: D.duo.n, u: "הודעות באמצע הלילה. רק שניהם." }
     : D.pair && D.pair.n >= 10 ? { t: "הזוג של הקבוצה 💍", a: D.pair.a[0], mid: "ו", b: D.pair.a[1], n: D.pair.n, u: "תשובות אחד לשני תוך שתי דקות." } : null;
   const more = premiumCount(D);
+  if (!P.on) { const T = teasers(D); if (T.length >= 3) S.push({ trailer: 1, bg: "#0b0820", band: "#1d1450", bt: "40%", dur: 1900 + T.length * 1050, html: `
+    <div class="lbl r">🎬 הקדימון</div>
+    <div class="st m slap" style="--d:.15s">בינתיים, בחלק הסגור…</div>
+    <div class="tr-deck" id="ptr">${T.map((t, i) => `<div class="tr-c" style="--i:${i};--c:${t.c}"><span class="tr-e">${t.e}</span><span class="tr-t">${t.t}</span><span class="tr-w">${t.w}</span>${t.v ? `<span class="tr-v">${t.v}</span>` : ""}<i class="tr-lk">🔒</i></div>`).join("")}</div>
+    <p class="sub r tr-end" style="--d:${(1.1 + T.length * 1.05).toFixed(2)}s">ועוד ${fmt(Math.max(T.length, more - 1))} שקופיות. עם כל השמות.</p>`,
+    enter() { sfx("rise"); const cs = [...W.root.querySelectorAll("#ptr .tr-c")] as HTMLElement[];
+      cs.forEach((c, i) => later(() => { cs.forEach((x, k) => { x.classList.toggle("show", k === i); x.classList.toggle("gone", k < i); }); sfx("glitch"); vib(12); }, 700 + i * 1050));
+      later(() => { W.root.querySelector("#ptr")?.classList.add("all"); cs.forEach((x) => x.classList.remove("show", "gone")); sfx("boom"); confetti(60, ["#ffd23f", "#ff3d7f", "#fff"]); }, 700 + cs.length * 1050); } }); }
   if (!P.on) S.push({ lock: 1, bg: "#17112e", band: "#2a1f55", bt: "30%", dur: 0, html: (cliff ? `
     <div class="lbl r">השקופית הבאה: ${cliff.t}</div>
     <div class="cliff z" style="--d:.2s"><span class="bl">${nm(cliff.a)}</span><small>${cliff.mid}</small><span class="bl">${nm(cliff.b)}</span><b class="num" id="pcl">0</b><em>${cliff.u}</em><i class="lk">🔒</i></div>
@@ -1178,12 +1186,12 @@ function build() {
     enter() { bump(P.on ? "wrapped_end" : "wrapped_end_free"); hit(100); later(() => { sfx("ding"); confetti(200); }, 500); W.root.querySelector("#psave").onclick = (e: Event) => { e.stopPropagation(); sfx("pop"); saveStory(); }; W.root.querySelector("#pagain").onclick = (e: Event) => { e.stopPropagation(); go(0); }; } });
   W.slides = P.on ? [...S, ...premium] : [...S, ...premium.slice(-1).map((s) => ({ ...s, html: s.html }))];
   // without premium the free story is: 3 free slides, the lock, and the final card with a watermark
-  if (!P.on) W.slides = [...S, premium[premium.length - 1]];
+  if (!P.on) { const lockAt = S.findIndex((x: any) => x.trailer || x.lock); if (premium[0] && lockAt > 0) S.splice(lockAt, 0, { ...premium[0], free: 1, taste: 1 }); W.slides = [...S, premium[premium.length - 1]]; }
   W.premium = premium; W.free = S;
   W.root.querySelector(".pw-bars").innerHTML = W.slides.map(() => "<i><b></b></i>").join("");
 }
 // a purchase in the middle of the story: rebuild and continue right after the free part
-on((e) => { if (e === "unlock" && W) { const at = W.free.filter((s: any) => !s.lock).length; build(); go(at); toastW("נפתח לכל הקבוצה! 🎉"); confetti(200); } });
+on((e) => { if (e === "unlock" && W) { const at = W.free.filter((s: any) => !s.lock && !s.trailer).length; build(); go(Math.min(at, W.slides.length - 1)); toastW("נפתח לכל הקבוצה! 🎉"); confetti(200); } });
 
 function answer(b: HTMLButtonElement) {
   const s = W.slides[W.cur]; if (s.answered) return; s.answered = 1; const right = b.dataset.w === "1", D = W.D;
@@ -1206,11 +1214,15 @@ function go(i: number) {
   // fast tapping: anything already leaving goes now, so slides never pile up on each other
   stage.querySelectorAll(".slide").forEach((old: HTMLElement) => { if (old.classList.contains("leave")) old.remove(); else { old.classList.add("leave"); setTimeout(() => old.remove(), 320); } });
   W.cur = i; const s = W.slides[i]; if (s.guess) { s.answered = 0; s.dur = 0; }
+  if (i > 0 && !RM()) { const wp = W.root.querySelector(".pw-wipe") as HTMLElement, x = W.tapX ?? 50, y = W.tapY ?? 60;
+    wp.style.background = `radial-gradient(circle at ${x}% ${y}%, ${s.band}, ${s.bg} 70%)`;
+    wp.animate([{ clipPath: `circle(0% at ${x}% ${y}%)`, opacity: 1 }, { clipPath: `circle(150% at ${x}% ${y}%)`, opacity: 1, offset: .7 }, { clipPath: `circle(150% at ${x}% ${y}%)`, opacity: 0 }], { duration: 620, easing: "cubic-bezier(.23,1,.32,1)" }); }
+  W.root.querySelector(".pw-ph").style.setProperty("--blob", s.band);
   W.root.querySelector(".pw-bg").style.backgroundColor = s.bg; const bd = W.root.querySelector(".pw-band"); bd.style.backgroundColor = s.band; bd.style.top = s.bt;
   const el = document.createElement("section"); el.className = "slide"; el.innerHTML = s.html; stage.append(el);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on")));
   [...W.root.querySelector(".pw-bars").children].forEach((b: any, k) => (b.firstChild.style.width = k < i ? "100%" : "0"));
-  W.root.querySelector(".pw-pill").textContent = s.free ? `חינם, ${i + 1} מתוך ${W.free.filter((x: any) => x.free).length}` : s.lock ? "🔒 פרימיום" : s.last && !P.on ? "🎁 הסיכום החינמי" : "⭐ פרימיום";
+  W.root.querySelector(".pw-pill").textContent = s.taste ? "⭐ טעימה מהחלק הסגור" : s.trailer ? "🎬 קדימון" : s.free ? `חינם, ${i + 1} מתוך ${W.free.filter((x: any) => x.free && !x.taste).length}` : s.lock ? "🔒 פרימיום" : s.last && !P.on ? "🎁 הסיכום החינמי" : "⭐ פרימיום";
   W.energy = Math.min(1, i / 6); if (i > 0) sfx("whoosh");
   s.enter && s.enter(); W.t0 = performance.now(); W.paused = false;
 }
@@ -1218,7 +1230,28 @@ const next = () => { if (W && W.cur < W.slides.length - 1) go(W.cur + 1); };
 const prev = () => { if (W) go(Math.max(0, W.cur - 1)); };
 function tick(t: number) { if (!W) return; const s = W.slides[W.cur]; if (s && s.dur && !W.paused) { const k = (t - W.t0) / s.dur; W.root.querySelector(".pw-bars").children[W.cur].firstChild.style.width = Math.min(100, k * 100) + "%"; if (k >= 1) next(); } W.raf = requestAnimationFrame(tick); }
 const later = (fn: () => void, ms: number) => { if (W) W.timers.push(setTimeout(fn, ms)); };
-function count(sel: string, to: number, ms = 1300) { const el = W?.root.querySelector(sel); if (!el) return; const t0 = performance.now(); (function f(t: number) { const k = Math.min(1, (t - t0) / ms), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = v.toLocaleString("he-IL"); if (k < 1 && Math.random() < .3) sfx("tick"); if (k < 1) requestAnimationFrame(f); })(t0); }
+function count(sel: string, to: number, ms = 1300) { const el = W?.root.querySelector(sel); if (!el) return; const t0 = performance.now(); (function f(t: number) { const k = Math.min(1, (t - t0) / ms), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = v.toLocaleString("he-IL"); if (k < 1 && Math.random() < .3) sfx("tick"); if (k < 1) requestAnimationFrame(f); else { sfx("land"); if (!RM()) el.animate([{ transform: "scale(1)" }, { transform: "scale(1.16)", filter: "drop-shadow(0 0 18px #fff8)" }, { transform: "scale(1)" }], { duration: 380, easing: "cubic-bezier(.2,1.5,.35,1)" }); } })(t0); }
+const RM = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
+/** a hit you feel: the stage shakes and the screen flashes */
+function impact(power = 1) {
+  if (!W || RM()) return; const st = W.root.querySelector(".pw-stage") as HTMLElement, fl = W.root.querySelector(".pw-flash") as HTMLElement, a = 9 * power;
+  st?.animate([{ transform: "none" }, { transform: `translate(${a}px,${-a * .6}px) rotate(.6deg)` }, { transform: `translate(${-a * .8}px,${a * .5}px) rotate(-.5deg)` }, { transform: `translate(${a * .4}px,0)` }, { transform: "none" }], { duration: 340, easing: "ease-out" });
+  fl?.animate([{ opacity: .38 * power }, { opacity: 0 }], { duration: 420, easing: "ease-out" });
+}
+/** what is waiting behind the lock, with the names blurred: the trailer */
+function teasers(D: any) {
+  const nm = (n: string) => `<span class="bl">${esc(plainName(n))}</span>`, T: { e: string; t: string; w: string; v?: string; c: string }[] = [];
+  if (D.stick && D.stick[1] >= 5) T.push({ e: "👑", t: "מלך הסטיקרים", w: nm(D.stick[0]), v: `${fmt(D.stick[1])} סטיקרים`, c: "#ffa928" });
+  if (D.crush) T.push({ e: "😍", t: "מי מת על מי", w: `${nm(D.crush.a)} ← ${nm(D.crush.b)}`, v: `${Math.round(D.crush.share * 100)}% מהתשובות`, c: "#ff3d7f" });
+  if (D.night) T.push({ e: "🌙", t: "ההודעה של 3 בלילה", w: nm(D.night.msgs[0].a), v: `נשלחה ב־${new Date(D.night.ts).toTimeString().slice(0, 5)}`, c: "#5fb4ff" });
+  if (D.pair && D.pair.n >= 10) T.push({ e: "💍", t: "הזוג של הקבוצה", w: `${nm(D.pair.a[0])} ו${nm(D.pair.a[1])}`, v: `${fmt(D.pair.n)} תשובות מהירות`, c: "#ff9fc8" });
+  if (D.ignore) T.push({ e: "🙄", t: "מי מתעלם ממי", w: `${nm(D.ignore.a)} ← ${nm(D.ignore.b)}`, v: `רק ${fmt(D.ignore.n)} תשובות כל השנה`, c: "#3fe0b0" });
+  if (D.owl) T.push({ e: "🦉", t: "ינשוף הלילה", w: nm(D.owl.who), v: `${fmt(D.owl.n)} הודעות אחרי חצות`, c: "#7b5cff" });
+  if (D.word && D.word.n >= 10) T.push({ e: "🔤", t: "המילה של השנה", w: `<span class="bl">${esc(D.word.w)}</span>`, v: `${fmt(D.word.n)} פעמים`, c: "#3fe0b0" });
+  T.splice(6);
+  if (predictionsOf(D).length >= 2) T.push({ e: "🔮", t: `התחזיות ל־${D.year + 1}`, w: `מי יתחתן ראשון? <span class="bl">${esc(plainName(D.people[0][0]))}</span>`, c: "#ffd23f" });
+  return T;
+}
 function rain(em: string[]) { const r = W?.root.querySelector("#prain"); if (!r) return; for (let i = 0; i < 24; i++) { const s = document.createElement("span"); s.textContent = em[i % em.length]; s.style.left = Math.random() * 92 + "%"; s.style.animationDuration = 1.8 + Math.random() * 1.8 + "s"; s.style.animationDelay = Math.random() * 1.2 + "s"; r.append(s); } }
 const vib = (ms: any) => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
 function toastW(t: string) { const e = W?.root.querySelector(".pw-toast"); if (!e) return; e.textContent = t; e.classList.add("show"); setTimeout(() => e.classList.remove("show"), 2600); }
@@ -1253,11 +1286,15 @@ let NB: AudioBuffer | null = null;
 function noise(t: number, d: number, v: number, ft: BiquadFilterType, ff: number, dest?: AudioNode, ff2?: number) { const ac = W.ac; if (!NB || NB.sampleRate !== ac.sampleRate) { NB = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const c = NB!.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1; } const s = ac.createBufferSource(); s.buffer = NB; const f = ac.createBiquadFilter(); f.type = ft; f.frequency.setValueAtTime(ff, t); if (ff2) f.frequency.exponentialRampToValueAtTime(ff2, t + d); f.Q.value = ft === "bandpass" ? 2 : .7; const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .01 + d); s.connect(f); f.connect(g); g.connect(dest || W.master); s.start(t); s.stop(t + d + .05); }
 function sfx(k: string) {
   if (!W || !W.ac || W.muted) return; const t = W.ac.currentTime;
-  if (k === "whoosh") noise(t, .35, .35, "bandpass", 400, undefined, 3500);
+  if (k === "whoosh") { noise(t, .42, .32, "bandpass", 300, undefined, 4200); noise(t + .03, .3, .12, "highpass", 3000, undefined, 9000); osc("sine", 90, t, .3, .18, undefined, 45); }
+  else if (k === "rise") { noise(t, .7, .22, "bandpass", 250, undefined, 5200); osc("sawtooth", 110, t, .7, .05, undefined, 880); }
+  else if (k === "land") { osc("sine", 880, t, .18, .16, undefined, 1320); osc("triangle", 1760, t + .05, .25, .08); }
+  else if (k === "glitch") { for (let i = 0; i < 5; i++) osc("square", 200 + Math.random() * 1400, t + i * .028, .025, .07); noise(t, .12, .2, "highpass", 2500); osc("sine", 140, t, .16, .35, undefined, 60); }
+  else if (k === "sparkle") [2093, 2637, 3136, 4186].forEach((f, i) => osc("sine", f, t + i * .045, .3, .06));
   else if (k === "ding") { osc("sine", 1318, t, .6, .25); osc("sine", 1976, t + .07, .7, .18); osc("triangle", 659, t, .4, .2); }
   else if (k === "pop") osc("sine", 600, t, .09, .3, undefined, 1300);
-  else if (k === "slap") { noise(t, .12, .6, "lowpass", 2500); osc("sine", 180, t, .25, .7, undefined, 50); }
-  else if (k === "boom") { osc("sine", 120, t, .6, 1, undefined, 30); noise(t, .5, .5, "lowpass", 900); }
+  else if (k === "slap") { noise(t, .12, .6, "lowpass", 2500); osc("sine", 180, t, .25, .7, undefined, 50); impact(.45); }
+  else if (k === "boom") { osc("sine", 120, t, .6, 1, undefined, 30); noise(t, .5, .5, "lowpass", 900); noise(t, .04, .5, "highpass", 4000); osc("triangle", 60, t, .5, .5, undefined, 35); impact(1); }
   else if (k === "roll") { W.duck = .25; for (let i = 0; i < 24; i++) noise(t + 1.35 * (1 - Math.pow(1 - i / 24, 1.6)), .05, .18 + i * .012, "bandpass", 900); setTimeout(() => { if (W) W.duck = 1; }, 1500); }
   else if (k === "lock") { osc("square", 220, t, .08, .15); osc("square", 160, t + .1, .12, .15); }
   else if (k === "tick") osc("square", 2400, t, .02, .05);
@@ -1265,7 +1302,7 @@ function sfx(k: string) {
   else if (k === "sad") [392, 370, 349, 330].forEach((f, i) => osc("triangle", f, t + i * .28, .4, .25));
 }
 function confetti(n = 120, cols = ["#ffd23f", "#ff3d7f", "#3fe0b0", "#5fb4ff", "#fff"]) {
-  if (!W) return; const cv = W.root.querySelector(".pw-fx"), cx = cv.getContext("2d"), WW = cv.width, H = cv.height; W.parts = W.parts || []; const was = W.parts.length;
+  if (!W) return; sfx("sparkle"); const cv = W.root.querySelector(".pw-fx"), cx = cv.getContext("2d"), WW = cv.width, H = cv.height; W.parts = W.parts || []; const was = W.parts.length;
   for (let i = 0; i < n; i++) W.parts.push({ x: WW / 2 + (Math.random() - .5) * WW * .3, y: H * .42, vx: (Math.random() - .5) * WW * .03, vy: -Math.random() * H * .03 - H * .008, r: (4 + Math.random() * 6) * devicePixelRatio, c: cols[i % cols.length], a: Math.random() * 6, va: (Math.random() - .5) * .4, life: 1 });
   if (was) return;
   (function loop() { if (!W) return; cx.clearRect(0, 0, cv.width, cv.height); W.parts.forEach((p: any) => { p.vy += cv.height * .0009; p.x += p.vx; p.y += p.vy; p.vx *= .985; p.a += p.va; p.life -= .006; cx.save(); cx.globalAlpha = Math.max(0, p.life); cx.translate(p.x, p.y); cx.rotate(p.a); cx.fillStyle = p.c; cx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); cx.restore(); }); W.parts = W.parts.filter((p: any) => p.life > 0 && p.y < cv.height + 40); if (W.parts.length) requestAnimationFrame(loop); else cx.clearRect(0, 0, cv.width, cv.height); })();
@@ -1915,6 +1952,24 @@ const WCSS = BUD_CSS + `/* the year summary */
  position:relative;width:100vw;height:100dvh;overflow:hidden;background:#17112e;isolation:isolate;color:#fff;user-select:none;-webkit-user-select:none}
 @media (min-width:700px){.pw-ph{border-radius:30px;height:min(94dvh,177.78vw);width:min(100vw,52.9dvh);box-shadow:0 30px 80px #000a}}
 .pw-bg{position:absolute;inset:0;z-index:-2;transition:background-color .6s}
+.pw-blob{position:absolute;z-index:-2;width:75%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--blob,#7b5cff) 0%,transparent 65%);opacity:.55;filter:blur(20px);transition:background .8s;pointer-events:none;mix-blend-mode:screen}
+.pw-blob.a{top:-15%;left:-20%;animation:pwBlobA 9s ease-in-out infinite alternate}.pw-blob.b{bottom:-20%;right:-25%;animation:pwBlobB 11s ease-in-out infinite alternate}
+@keyframes pwBlobA{to{transform:translate(35%,25%) scale(1.25)}}@keyframes pwBlobB{to{transform:translate(-30%,-20%) scale(.85)}}
+.pw-wipe{position:absolute;inset:0;z-index:-1;pointer-events:none;clip-path:circle(0% at 50% 50%)}
+.pw-flash{position:absolute;inset:0;z-index:15;background:#fff;opacity:0;pointer-events:none}
+.pw-ph .tr-deck{position:relative;width:min(300px,82%);height:250px;perspective:900px}
+.pw-ph .tr-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px;border-radius:26px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 85%,#000) ,color-mix(in srgb,var(--c) 45%,#0b0820));border:2px solid #ffffff40;box-shadow:0 20px 50px #0009;opacity:0;transform:translateX(60%) rotateY(-35deg) scale(.85);transition:transform .5s cubic-bezier(.23,1,.32,1),opacity .35s}
+.pw-ph .tr-c.show{opacity:1;transform:none}
+.pw-ph .tr-c.gone{opacity:0;transform:translateX(-70%) rotateY(35deg) scale(.8)}
+.pw-ph .tr-e{font-size:58px;line-height:1}.pw-ph .tr-t{font-weight:800;font-size:22px}
+.pw-ph .tr-w{font-size:21px;font-weight:700;line-height:1.3}.pw-ph .tr-w .bl{display:inline-block;filter:blur(7px);background:#fff3;border-radius:8px;padding:0 6px}
+.pw-ph .tr-v{font-size:15px;background:#0005;border-radius:99px;padding:4px 12px;font-weight:700}
+.pw-ph .tr-lk{position:absolute;top:10px;left:12px;font-style:normal;font-size:20px}
+.pw-ph .tr-deck.all{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;height:auto;perspective:none}
+.pw-ph .tr-deck.all .tr-c{position:relative;inset:auto;opacity:1;transform:none;padding:10px 4px;gap:2px;border-radius:16px;animation:pwTrIn .45s cubic-bezier(.2,1.5,.35,1) backwards;animation-delay:calc(var(--i) * 55ms)}
+.pw-ph .tr-deck.all .tr-e{font-size:30px}.pw-ph .tr-deck.all .tr-t{font-size:12px;line-height:1.2}.pw-ph .tr-deck.all .tr-w,.pw-ph .tr-deck.all .tr-v{display:none}.pw-ph .tr-deck.all .tr-lk{font-size:12px;top:4px;left:6px}
+@keyframes pwTrIn{from{opacity:0;transform:scale(.4) rotate(-10deg)}}
+@media (prefers-reduced-motion:reduce){.pw-blob{animation:none}.pw-ph .tr-c{transition:none}}
 .pw-bg::before{content:"";position:absolute;inset:-20%;background-image:radial-gradient(circle,#ffffff26 1.6px,transparent 2px);background-size:17px 17px;transform:rotate(-12deg);-webkit-mask-image:linear-gradient(160deg,#000 0%,transparent 55%,#000 100%);mask-image:linear-gradient(160deg,#000 0%,transparent 55%,#000 100%)}
 .pw-band{position:absolute;z-index:-1;inset-inline:-30%;height:38%;transform:rotate(-9deg);transition:background-color .6s,top .8s var(--pw-out)}
 .pw-bars{position:absolute;top:10px;inset-inline:10px;display:flex;gap:3px;z-index:20}
