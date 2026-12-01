@@ -27,6 +27,25 @@
 .paid-back .btn{grid-column:1/-1;background:#1a1433;color:#fff}
 @keyframes pbIn{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.paid-back{animation:none}}
+.yr-card{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:8px;text-align:right;width:100%;padding:18px 18px 16px;border-radius:24px;color:#fff;
+  background:radial-gradient(120% 90% at 100% 0%,#ff3d7f 0%,transparent 55%),radial-gradient(100% 80% at 0% 100%,#5fb4ff 0%,transparent 60%),linear-gradient(160deg,#2a1466,#140a33);
+  border:2px solid #ffffff26;box-shadow:0 10px 30px #0006;position:relative;overflow:hidden;transition:transform .15s ease}
+.yr-card:active{transform:scale(.98)}
+.yr-card:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+.yr-top{display:flex;align-items:center;justify-content:space-between}
+.yr-y{font-family:var(--display);font-size:2.6rem;line-height:1;color:var(--yellow);letter-spacing:.02em;text-shadow:0 3px 0 #0005}
+.yr-new{background:var(--yellow);color:#1a1433;font-weight:700;font-size:.8rem;border-radius:99px;padding:3px 10px}
+.yr-t{font-family:var(--display);font-size:1.5rem;line-height:1.15}
+.yr-s{font-size:.95rem;line-height:1.5;color:#ffffffd9}
+.yr-chips{display:flex;flex-wrap:wrap;gap:6px}
+.yr-chips span{background:#ffffff1f;border:1px solid #ffffff30;border-radius:99px;padding:3px 10px;font-size:.82rem}
+.yr-cta{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:4px;background:#fff;color:#1a1433;font-weight:700;font-size:1.08rem;border-radius:16px;padding:13px;box-shadow:0 4px 0 #0004}
+.yr-cta i{font-style:normal;transition:transform .2s ease}
+@media (hover:hover) and (pointer:fine){.yr-card:hover .yr-cta i{transform:translateX(-4px)}}
+.yr-free{text-align:center;font-size:.8rem;color:#ffffffb3}
+.yr-hi{animation:yrHi 1.6s ease-out 2}
+@keyframes yrHi{0%{box-shadow:0 0 0 0 #ffd23fcc}100%{box-shadow:0 0 0 18px #ffd23f00}}
+@media (prefers-reduced-motion:reduce){.yr-hi{animation:none}.yr-card{transition:none}}
 </style>
 <style>
 /* Layout: a late-night party game show; one giant chat bubble is the stage, names are the buzzers below it */
@@ -2442,6 +2461,20 @@ ${samples}
       };
     });
   }
+  // December and January: the year summary gets its own way in, for people who came for the summary and not for a game
+  function yearSeason() { const d = new Date(), m = d.getMonth(); return m === 11 || m === 0; }
+  function yearOf() { const d = new Date(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); }
+  function yearCardHtml() {
+    if (!yearSeason()) return "";
+    return `<button class="yr-card" id="yr-go" type="button">
+      <span class="yr-top"><span class="yr-y">${yearOf()}</span><span class="yr-new">חדש</span></span>
+      <b class="yr-t">סיכום השנה של הקבוצה</b>
+      <span class="yr-s">כמה הודעות שלחתם, מי הכי חופר, ומי ער ב־3 בלילה. כמו סיכום שנה של שירים, רק על הקבוצה שלכם.</span>
+      <span class="yr-chips"><span>👑 החפרן</span><span>🌙 ינשוף הלילה</span><span>📅 היום הכי מטורף</span><span>🏆 פרסים</span></span>
+      <span class="yr-cta">📊 לראות את הסיכום <i>←</i></span>
+      <span class="yr-free">✓ החלק הראשון בחינם · נשאר רק בטלפון</span>
+    </button>`;
+  }
   function home(err = S.err) {
     S.err = "";
     const TICK = ["אני כבר בדרך", "מי בא היום?", "חחחחחח מת", "רגע מי זה אמר", "אחי די", "שולח תמונה", "5 דקות ואני יוצא", "מישהו ער?", "סתם סתם", "איזה אגדה"];
@@ -2465,6 +2498,7 @@ ${samples}
         ${err ? `<p class="err" role="alert">${esc(err)}</p>` : ""}
         <button class="link-btn" id="demo">או לנסות קודם עם צ'אט לדוגמה ←</button>
       </section>
+      ${yearCardHtml()}
       ${myChatsHtml()}
       <div id="join-slot" style="display:grid;gap:10px"></div>
       <section class="how">
@@ -2498,7 +2532,12 @@ ${samples}
     anim(t1, [{ opacity: 0, transform: "translateY(-40px) scale(1.2)" }, { opacity: 1, transform: "none" }], { duration: 520, easing: EASE.out, fill: "backwards", delay: 80 });
     anim(tq, [{ opacity: 0, transform: "rotate(-40deg) scale(2.2)" }, { opacity: 1, transform: "rotate(-4deg) scale(.95)", offset: .7 }, { opacity: 1, transform: "rotate(-8deg)" }], { duration: 700, easing: EASE.out, fill: "backwards", delay: 380 });
     const file = document.getElementById("file");
-    document.getElementById("pick").onclick = () => { audio(); file.click(); };
+    document.getElementById("pick").onclick = () => { audio(); S.intent = ""; file.click(); };
+    { const yg = document.getElementById("yr-go"); if (yg) {
+      yg.onclick = () => { audio(); SFX.tap(); S.intent = "year"; NET.bump("yr_click"); file.click(); };
+      // a link from a video (mi-amar.co.il/?year) lands right on the card
+      if (/[?&]year\b/.test(location.search) && !window.__yrLink) { window.__yrLink = 1; NET.bump("yr_link"); const hero = app.querySelector(".hero"); if (hero) hero.after(yg); yg.classList.add("yr-hi"); }
+    } }
     { const tb = document.getElementById("pmx-top"); if (tb) tb.onclick = () => { SFX.tap(); try { NET.bump("pm_topbar"); } catch {} PREM.pass ? PREM.pass("top") : document.getElementById("pmx-show")?.scrollIntoView({ behavior: "smooth", block: "start" }); }; }
     app.querySelectorAll("#pmx-pass, #pmx-card").forEach((pp) => (pp.onclick = () => { SFX.tap(); PREM.pass("home"); }));
     { const g = document.getElementById("pmx-go"); if (g) g.onclick = () => { audio(); SFX.tap(); try { NET.bump("pm_home"); } catch {} file.click(); }; }
@@ -2515,7 +2554,9 @@ ${samples}
         let people = 0, total = 0; try { const P = parsedFor(text); people = P.stats.people.filter((p) => p.messages >= 3).length; total = P.msgs.length; } catch {}
         if (people >= 2) { loading(`נמצאו ${n(total)} הודעות!`, "מחפש את הרגעים הכי מטורפים בקבוצה"); SFX.pop(); await paint(500); }
         if (people < 2) { loading(null); file.value = ""; home(people === 1 ? "זה נראה כמו צ'אט של שני אנשים. המשחק צריך צ'אט של קבוצה." : `הקובץ "${f.name}" לא נראה כמו צ'אט שיוצא מוואטסאפ. בוחרים את הקובץ שוואטסאפ יצר, בדרך כלל בשם "WhatsApp Chat - שם הקבוצה".`); return; }
-        S.chatText = text; S.chatName = f.name.replace(/\.(zip|txt)$/i, "").replace(/^(whatsapp chat( with|\s*-)?|צ['׳]אט WhatsApp עם)\s*/i, "").trim(); S.players = null; S.screen = "setup"; render(); loading(null); NET.bump("upload"); try { if (sessionStorage.getItem("from_player")) { sessionStorage.removeItem("from_player"); NET.bump("player_hosted"); } } catch {} MY.save(text, S.chatName, people, total); setTimeout(() => { try { PREM.scan && PREM.scan(); } catch {} }, 60); }
+        S.chatText = text; S.chatName = f.name.replace(/\.(zip|txt)$/i, "").replace(/^(whatsapp chat( with|\s*-)?|צ['׳]אט WhatsApp עם)\s*/i, "").trim(); S.players = null; S.screen = "setup"; render(); loading(null); NET.bump("upload"); try { if (sessionStorage.getItem("from_player")) { sessionStorage.removeItem("from_player"); NET.bump("player_hosted"); } } catch {} MY.save(text, S.chatName, people, total);
+          if (S.intent === "year") { S.intent = ""; NET.bump("yr_upload"); setTimeout(() => { try { PREM.openWrapped(); } catch {} }, 60); }
+          else setTimeout(() => { try { PREM.scan && PREM.scan(); } catch {} }, 60); }
       catch (e) { loading(null); home(e.message || "לא הצלחתי לקרוא את הקובץ."); }
     };
     app.querySelectorAll(".os-tabs button").forEach((b) => (b.onclick = () => {
