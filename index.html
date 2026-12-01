@@ -49,22 +49,19 @@
 .hero2{padding-top:1vh;gap:8px}
 .hero2 h1{font-size:clamp(4.2rem,20vw,8rem)}
 .pick2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
-.p2{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:16px 14px 14px;border-radius:24px;min-height:230px;position:relative;overflow:hidden;text-align:right;transition:transform .15s ease;-webkit-tap-highlight-color:transparent}
-.p2:active{transform:scale(.97)}
-.p2:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.p2-game{background:var(--yellow);color:#1a1433;box-shadow:0 6px 0 #c99a00}
-.p2-year{color:#fff;background:radial-gradient(120% 80% at 0% 0%,#1ed760 0%,transparent 55%),radial-gradient(110% 90% at 100% 100%,#ff3d7f 0%,transparent 60%),linear-gradient(170deg,#3a1d8f,#120a2e);box-shadow:0 6px 0 #0b0620}
-.p2-ic{font-size:2.6rem;line-height:1}
-.p2-y{font-weight:900;font-size:2.5rem;line-height:1;letter-spacing:-.03em;color:#fff;text-shadow:0 3px 0 #0005}
-.p2-t{font-family:var(--display);font-size:1.7rem;line-height:1.05}
-.p2-s{font-size:.9rem;line-height:1.4;opacity:.9;flex:1}
-.p2-tag{align-self:flex-start;font-size:.78rem;font-weight:700;border-radius:99px;padding:3px 10px;background:#1a1433;color:#fff}
-.p2-year .p2-tag{background:#fff;color:#1a1433}
-.p2-wm{display:flex;flex-direction:column;align-items:flex-end;line-height:.92;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:left}
-.p2-wm small{font-size:.95rem;font-weight:800;letter-spacing:-.01em;color:#1ed760}
-.p2-wm b{font-size:2.15rem;font-weight:900;letter-spacing:-.045em;background:linear-gradient(95deg,#fff 30%,#ffd23f 75%,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent}
-.p2-wm em{font-style:normal;font-size:1.5rem;font-weight:900;letter-spacing:-.04em;color:#fff;opacity:.9}
-.p2-t2{font-size:1rem;font-weight:700;line-height:1.25}
+.p2{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:16px 14px 14px;border-radius:22px;min-height:214px;text-align:right;background:#fff;color:#1b1530;border:3px solid #1b1530;box-shadow:0 6px 0 #1b1530;transition:transform 90ms ease-out,box-shadow 90ms ease-out;-webkit-tap-highlight-color:transparent}
+.p2:active{transform:translateY(4px);box-shadow:0 2px 0 #1b1530}
+.p2:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}
+.p2-ic{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:#ffd23f;border:3px solid #1b1530;font-size:1.7rem;margin-bottom:6px}
+.p2-ic.ink{background:#1b1530;color:#ffd23f;font-weight:900;font-size:1.05rem;letter-spacing:-.02em;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.p2-k{font-size:.72rem;font-weight:800;letter-spacing:.02em;color:#8a80b0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:1em}
+.p2-t{font-family:var(--game,inherit);font-size:1.55rem;line-height:1.05;font-weight:700}
+.p2-s{font-size:.88rem;line-height:1.4;color:#5d547f;flex:1}
+.p2-tag{margin-top:6px;font-size:.76rem;font-weight:800;border-radius:99px;padding:3px 10px;background:#1b1530;color:#fff}
+.p2-tag.y{background:#ffd23f;color:#1b1530;border:2px solid #1b1530;padding:1px 9px}
+.mine-yr{flex:none;display:grid;place-items:center;align-content:center;gap:0;width:58px;border-radius:16px;cursor:pointer;font:inherit;color:#ffd23f;border:2px solid rgba(255,255,255,.16);background:#1b1530;line-height:1.05}
+.mine-yr b{font-weight:900;font-size:.95rem;letter-spacing:-.02em}.mine-yr small{font-size:.7rem;opacity:.8}
+.mine-yr:active{transform:scale(.96)}
 </style>
 <style>
 /* Layout: a late-night party game show; one giant chat bubble is the stage, names are the buzzers below it */
@@ -974,8 +971,8 @@ body.yt-mini #ytmin { display: none; }
 <main class="wrap" id="app"></main>
 <div class="overlay" id="overlay" hidden></div>
 
-<script src="config.js?v=1796163295"></script>
-<script src="app.js?v=1796163295"></script>
+<script src="config.js?v=1796164050"></script>
+<script src="app.js?v=1796164050"></script>
 <script>
 (() => {
   const C = window.Chat;
@@ -2451,6 +2448,7 @@ ${samples}
     const l = MY.list(); if (!l.length) return "";
     const row = (m, i) => `<li class="mine-i" data-id="${esc(m.id)}" ${i >= 3 ? "hidden" : ""}>
         <button class="mine-go" type="button"><span class="mine-ic" aria-hidden="true">💬</span><span class="mine-t"><b>${esc(m.name)}</b><small>${m.people ? `${n(m.people)} אנשים · ` : ""}${ago(m.last)}</small></span>${m.star ? `<span class="mine-star">⭐ פרימיום</span>` : ""}<span class="mine-arr" aria-hidden="true">←</span></button>
+        ${yearSeason() ? `<button class="mine-yr" type="button" aria-label="סיכום השנה של ${esc(m.name)}"><b>${yearOf()}</b><small>סיכום</small></button>` : ""}
         <button class="mine-x" type="button" aria-label="למחוק את ${esc(m.name)} מהטלפון">✕</button></li>`;
     return `<section class="mine" aria-label="הקבוצות שלי">
       <div class="mine-h"><b>📂 הקבוצות שלי</b><button class="mine-why" type="button" aria-expanded="false">🔒 שמור רק בטלפון הזה</button></div>
@@ -2465,13 +2463,16 @@ ${samples}
     const more = box.querySelector(".mine-more"); if (more) more.onclick = () => { box.querySelectorAll(".mine-i[hidden]").forEach((li) => (li.hidden = false)); more.remove(); SFX.tap(); };
     box.querySelectorAll(".mine-i").forEach((li) => {
       const id = li.dataset.id;
-      li.querySelector(".mine-go").onclick = async () => {
-        audio(); SFX.tap(); loading("פותח את הקבוצה…", ""); await paint();
+      const open = async (year) => {
+        audio(); SFX.tap(); loading(year ? "מכין את סיכום השנה…" : "פותח את הקבוצה…", ""); await paint();
         const text = await MY.load(id), m = MY.list().find((x) => x.id === id);
         if (!text) { loading(null); await MY.remove(id); home("הקבוצה הזאת כבר לא שמורה בטלפון. מעלים אותה שוב, וזהו."); return; }
         NET.bump("my_open"); PREM.setFile(null);
         S.chatText = text; S.chatName = m ? m.name : ""; S.players = null; S.screen = "setup"; render(); loading(null); MY.touch(id);
+        if (year) { NET.bump("yr_my"); setTimeout(() => { try { PREM.openWrapped(); } catch {} }, 60); }
       };
+      li.querySelector(".mine-go").onclick = () => open(false);
+      { const y = li.querySelector(".mine-yr"); if (y) y.onclick = () => open(true); }
       li.querySelector(".mine-x").onclick = () => {
         SFX.tap(); li.classList.add("ask");
         li.innerHTML = `<div class="mine-ask"><span>למחוק את <b>${esc((MY.list().find((x) => x.id === id) || {}).name || "הקבוצה")}</b> מהטלפון?</span><button class="mine-yes" type="button">למחוק</button><button class="mine-no" type="button">ביטול</button></div>`;
@@ -2506,17 +2507,19 @@ ${samples}
         <p class="lead">מעלים את הצ'אט של הקבוצה מוואטסאפ, <b>ובוחרים מה עושים איתו:</b></p>
       </section>
       <section class="pick2">
-        <button class="p2 p2-game" id="pick" type="button">
+        <button class="p2" id="pick" type="button">
           <span class="p2-ic" aria-hidden="true">🎮</span>
-          <b class="p2-t">משחק</b>
+          <span class="p2-k">&nbsp;</span>
+          <b class="p2-t">המשחק</b>
           <span class="p2-s">כל אחד מנחש מהטלפון שלו מי כתב כל הודעה</span>
           <span class="p2-tag">חינם</span>
         </button>
-        <button class="p2 p2-year" id="yr-go" type="button">
-          <span class="p2-wm" dir="ltr"><small>WhatsApp</small><b>Wrapped</b><em>${yearOf()}</em></span>
-          <b class="p2-t2">סיכום השנה של הקבוצה</b>
+        <button class="p2" id="yr-go" type="button">
+          <span class="p2-ic ink" aria-hidden="true">${yearOf()}</span>
+          <span class="p2-k" dir="ltr">WhatsApp Wrapped</span>
+          <b class="p2-t">סיכום השנה</b>
           <span class="p2-s">מי הכי חופר, מי ער ב־3 בלילה, ופרסים לכולם</span>
-          <span class="p2-tag">חדש · חלק בחינם</span>
+          <span class="p2-tag y">חדש · חלק בחינם</span>
         </button>
       </section>
       <section class="start-box">

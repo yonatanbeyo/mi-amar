@@ -2370,7 +2370,7 @@ function css() {
 .pmx-note{margin:0;font-size:.82rem;color:#ffd9e6;background:#ff3d7f26;border-radius:10px;padding:7px 9px;text-align:center}
 .pmx-nomedia{background:#ff3d7f22;border:2.5px dashed #ff8ab0;border-radius:16px;padding:10px 12px;text-align:right;display:grid;gap:5px}
 .pmx-nomedia>b{color:#fff!important;font-size:1rem}.pmx-nomedia p{margin:0;font-size:.88rem;line-height:1.45}.pmx-nomedia .sm{font-size:.8rem;color:#d8cffa}
-.pmx-top{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font-family:inherit;font-weight:700;font-size:.92rem;color:#fff;border:2.5px solid #1d1636;border-radius:999px;padding:9px 14px;cursor:pointer;background:linear-gradient(90deg,#ff3d7f,#7b5cff,#ff3d7f);background-size:200% 100%;animation:pmxSlide 4s linear infinite;box-shadow:0 4px 0 #1d1636;direction:rtl}
+.pmx-top{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font-family:inherit;font-weight:700;font-size:.92rem;color:#1d1636;border:2.5px solid #1d1636;border-radius:999px;padding:9px 14px;cursor:pointer;background:#fff;box-shadow:0 4px 0 #1d1636;direction:rtl}
 .pmx-top-b{background:#ffd23f;color:#1d1636;border-radius:99px;padding:1px 8px;font-size:.78rem}
 @keyframes pmxSlide{to{background-position:200% 0}}
 .pmx-each{background:#ffd23f;color:#1d1636;border:3px solid #1d1636;border-radius:16px;padding:9px 12px;display:grid;gap:2px;transform:rotate(-1.5deg);box-shadow:0 5px 0 #1d1636;animation:pmxWig 2.6s ease-in-out infinite}
