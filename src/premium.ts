@@ -893,7 +893,7 @@ export function openWrapped() {
   W.root.innerHTML = `<style>${WCSS}</style><div class="pw-ph"><div class="pw-bg"></div><div class="pw-band"></div><div class="pw-bars"></div>
     <div class="pw-hud"><div class="pw-who"><span class="pw-dot">💬</span><span>${esc(P.name || "הקבוצה")} <span class="pw-meta">סיכום ${W.D.year}</span></span></div><div class="pw-row"><button class="pw-ib" id="pw-mute" aria-label="השתקה">🔊</button><button class="pw-ib" id="pw-x" aria-label="סגירה">✕</button></div></div>
     <div class="pw-pill"></div><div class="pw-stage"></div><canvas class="pw-fx"></canvas><div class="pw-toast"></div>
-    <div class="pw-start">${budSvg("party", 150)}<div class="st l w" style="--c:var(--pw-yellow)">${W.D.year}</div><div class="st s">הסיכום של הקבוצה</div>
+    <div class="pw-start">${budSvg("party", 150)}<div class="pw-wm" dir="ltr"><small>WhatsApp</small><b>Wrapped</b></div><div class="st l w" style="--c:var(--pw-yellow)">${W.D.year}</div><div class="st s">הסיכום של הקבוצה</div>
       <p class="pw-sub">בובי עבר על כל ההודעות של ${esc(P.name || "הקבוצה")}.<br>הוא ראה דברים. דברים שאי אפשר לשכוח.</p>
       <button class="pw-btn" id="pw-go">יאללה, תראה לנו 😬</button><p class="pw-small">עם סאונד זה פי אלף יותר טוב 🔊<br>הקשה בצד שמאל מעבירה קדימה, בצד ימין אחורה. לחיצה ארוכה עוצרת.</p></div></div>`;
   favSticker();
@@ -1893,6 +1893,10 @@ const BUD_CSS = `.buddy{display:inline-block;width:var(--bs,96px);aspect-ratio:1
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 `;
 const WCSS = BUD_CSS + `/* the year summary */
+.pw-wm{display:flex;flex-direction:column;align-items:center;line-height:.9;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin-bottom:-4px}
+.pw-wm small{font-size:1.1rem;font-weight:800;color:#1ed760;letter-spacing:-.01em}
+.pw-wm b{font-size:2.8rem;font-weight:900;letter-spacing:-.05em;background:linear-gradient(95deg,#fff 30%,#ffd23f 75%,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent}
+
 .pw-ph .dg{position:relative;width:min(330px,88%);background:linear-gradient(160deg,#2a1a5e,#1d1636 60%);border:4px solid var(--pw-yellow);border-radius:26px;padding:22px 18px 18px;box-shadow:0 0 0 4px var(--pw-ink),0 14px 0 var(--pw-ink),0 0 60px #ffd23f40;display:grid;gap:8px;justify-items:center}
 .pw-ph .dg-k{position:absolute;top:-15px;background:var(--pw-yellow);color:var(--pw-ink);font-weight:700;font-size:13px;padding:3px 14px;border-radius:99px;border:3px solid var(--pw-ink)}
 .pw-ph .dg-e{font-style:normal;font-size:64px;line-height:1;filter:drop-shadow(0 4px 0 #0008)}
