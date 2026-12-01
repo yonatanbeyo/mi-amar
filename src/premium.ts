@@ -5,6 +5,10 @@ import { openPass } from "./pass";
 import { openScan } from "./scan";
 import JSZip from "jszip";
 import { getApp } from "firebase/app";
+import { gsap } from "gsap";
+import { SplitText } from "gsap/SplitText";
+import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
+gsap.registerPlugin(SplitText, ScrambleTextPlugin);
 import { getDatabase, ref, set, onValue, serverTimestamp, get } from "firebase/database";
 import type { Message } from "./lib/parser";
 
@@ -922,15 +926,15 @@ export function openWrapped() {
   W.root.querySelector("#pw-mute").onclick = (e: any) => { e.stopPropagation(); W.muted = !W.muted; e.currentTarget.textContent = W.muted ? "🔇" : "🔊"; if (W.master) W.master.gain.value = W.muted ? 0 : .9; };
   W.root.querySelector("#pw-go").onclick = () => { try { initAudio(); } catch {} sfx("slap"); const st = W.root.querySelector(".pw-start"); st.style.transition = ".45s"; st.style.opacity = 0; st.style.transform = "scale(1.08)"; setTimeout(() => st.remove(), 450); go(0); W.raf = requestAnimationFrame(tick); };
   let downAt = 0;
-  ph.addEventListener("pointerdown", (e: PointerEvent) => { if ((e.target as HTMLElement).closest("button,a,.pw-start")) return; downAt = W.pausedAt = performance.now(); W.paused = true; });
-  ph.addEventListener("pointerup", (e: PointerEvent) => { const r = ph.getBoundingClientRect(); W.tapX = Math.round(((e.clientX - r.left) / r.width) * 100); W.tapY = Math.round(((e.clientY - r.top) / r.height) * 100); if (!W.paused) return; const held = performance.now() - downAt; W.t0 += performance.now() - W.pausedAt; W.paused = false; if (held < 260 && !(e.target as HTMLElement).closest("button,a")) { const r = ph.getBoundingClientRect(); (e.clientX - r.left) < r.width * .62 ? next() : prev(); } });
-  ph.addEventListener("pointercancel", () => { if (W.paused) { W.t0 += performance.now() - W.pausedAt; W.paused = false; } });
+  ph.addEventListener("pointerdown", (e: PointerEvent) => { if ((e.target as HTMLElement).closest("button,a,.pw-start")) return; downAt = W.pausedAt = performance.now(); W.paused = true; W.tl?.pause(); });
+  ph.addEventListener("pointerup", (e: PointerEvent) => { const r = ph.getBoundingClientRect(); W.tapX = Math.round(((e.clientX - r.left) / r.width) * 100); W.tapY = Math.round(((e.clientY - r.top) / r.height) * 100); if (!W.paused) return; const held = performance.now() - downAt; W.t0 += performance.now() - W.pausedAt; W.paused = false; W.tl?.resume(); if (held < 260 && !(e.target as HTMLElement).closest("button,a")) { const r = ph.getBoundingClientRect(); (e.clientX - r.left) < r.width * .62 ? next() : prev(); } });
+  ph.addEventListener("pointercancel", () => { if (W.paused) { W.t0 += performance.now() - W.pausedAt; W.paused = false; W.tl?.resume(); } });
   W.key = (e: KeyboardEvent) => { if (e.key === "ArrowLeft") next(); if (e.key === "ArrowRight") prev(); if (e.key === "Escape") closeWrapped(); };
   addEventListener("keydown", W.key);
   const fx = W.root.querySelector(".pw-fx"), fit = () => { const r = ph.getBoundingClientRect(); fx.width = r.width * devicePixelRatio; fx.height = r.height * devicePixelRatio; }; fit(); W.fit = fit; addEventListener("resize", fit);
 }
 function closeWrapped() {
-  if (!W) return; W.timers.forEach(clearTimeout); cancelAnimationFrame(W.raf); clearInterval(W.music); try { W.ac && W.ac.close(); } catch {}
+  if (!W) return; W.tl?.kill(); W.timers.forEach(clearTimeout); cancelAnimationFrame(W.raf); clearInterval(W.music); try { W.ac && W.ac.close(); } catch {}
   removeEventListener("keydown", W.key); removeEventListener("resize", W.fit); W.host.remove(); W = null; P.opts?.music?.resume();
 }
 async function favSticker() {
@@ -958,14 +962,14 @@ function build() {
       <div class="c-title" dir="ltr"><small>WhatsApp</small><b>Wrapped</b><em>${D.year}</em><i class="c-sweep"></i></div>
     </div>`, enter() { sfx("drone"); later(() => count("#pc0", D.total, 1600), 1700); later(() => sfx("rise"), 3000); hit(3700, "boom"); later(() => confetti(40, ["#fff", "#ffd23f"]), 3750); } }); }
   S.push({ ...chapter("פרק ראשון", "השנה במספרים", "#ffd23f"), free: 1 });
-  S.push({ free: 1, bg: "#3b2a8f", band: "#7b5cff", bt: "58%", dur: 6500, html: `
+  S.push({ free: 1, bg: "#3b2a8f", band: "#7b5cff", bt: "58%", dur: 5600, html: `
     <div class="lbl r" style="--d:.1s">${fmt(D.days)} ימים, ${fmt(D.people.length)} אנשים, צ'אט אחד</div>
     <div class="yr3"><div class="st xl w" style="--c:var(--pw-yellow)">${[...String(D.year)].map((c, k) => `<span class="dg" style="--k:${k}">${c}</span>`).join("")}</div><i class="flare"></i></div>
     <div class="st ${plainName(P.name || "").length > 12 ? "s" : "m"} slap" style="--d:.6s;--rot:2deg">של ${esc(P.name || "הקבוצה")}</div>
     <div class="z" style="--d:.9s">${budSvg("party", 140)}</div>
     <p class="lead r" style="--d:1.2s">עברתי על כל ההודעות שלכם.<br>כן, גם על אלה של 2 בלילה.</p>`, enter() { sfx("rise"); [0, 1, 2, 3].forEach((k) => later(() => sfx("slap"), 120 + k * 110)); hit(620, "boom", 90); } });
   const k = D.kinds, chips = [[k.sticker, "🤡", "סטיקרים"], [k.audio, "🎙️", "הקלטות"], [k.image, "📸", "תמונות"], [(k.video || 0) + (k.gif || 0), "🎬", "סרטונים"]].filter((c) => c[0]);
-  S.push({ free: 1, bg: "#ff3d7f", band: "#ff7aa8", bt: "20%", dur: 9000, html: `
+  S.push({ free: 1, bg: "#ff3d7f", band: "#ff7aa8", bt: "20%", dur: 7200, html: `
     <div class="aval" id="paval"></div>
     <div class="lbl r">השנה הזאת שלחתם</div>
     <div class="st xl w z num" style="--d:.2s;--c:var(--pw-yellow)" id="pc1">0</div>
@@ -1273,7 +1277,7 @@ function answer(b: HTMLButtonElement) {
       sfx("rise"); later(() => { sfx("boom"); confetti(140); vib([30, 40, 60]); }, 1500); }, 300);
     const gap = D.people[1] ? D.people[0][1] - D.people[1][1] : 0, w = plainName(D.people[0][0]);
     W.root.querySelector("#pgres").innerHTML = right ? `<b>בול!</b> אתם מכירים את החפרן שלכם.${gap ? ` ${esc(w)} ניצח/ה בהפרש של ${fmt(gap)} הודעות.` : ""}` : `<b>לא!</b> זה ${esc(w)}.${gap && gap < D.people[0][1] * .1 ? " אבל היה צמוד." : ""}`;
-    s.dur = 6500; W.t0 = performance.now();
+    s.dur = 5500; W.t0 = performance.now();
   }, 900);
 }
 function go(i: number) {
@@ -1290,7 +1294,7 @@ function go(i: number) {
   W.root.querySelector(".pw-ph").style.setProperty("--blob", s.band);
   W.root.querySelector(".pw-bg").style.backgroundColor = s.bg; const bd = W.root.querySelector(".pw-band"); bd.style.backgroundColor = s.band; bd.style.top = s.bt;
   const el = document.createElement("section"); el.className = "slide t" + tr + (s.lock ? " lockslide" : ""); el.innerHTML = s.html; stage.append(el);
-  words(el); scene(i, s); scramble(el);
+  scene(i, s); film(el, i);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on")));
   [...W.root.querySelector(".pw-bars").children].forEach((b: any, k) => (b.firstChild.style.width = k < i ? "100%" : "0"));
   W.root.querySelector(".pw-pill").style.opacity = s.cold || s.chapter ? "0" : "1";
@@ -1310,6 +1314,46 @@ function impact(power = 1) {
   if (!W || RM()) return; const st = W.root.querySelector(".pw-stage") as HTMLElement, fl = W.root.querySelector(".pw-flash") as HTMLElement, a = 9 * power;
   st?.animate([{ transform: "none" }, { transform: `translate(${a}px,${-a * .6}px) rotate(.6deg)` }, { transform: `translate(${-a * .8}px,${a * .5}px) rotate(-.5deg)` }, { transform: `translate(${a * .4}px,0)` }, { transform: "none" }], { duration: 340, easing: "ease-out" });
   fl?.animate([{ opacity: .38 * power }, { opacity: 0 }], { duration: 420, easing: "ease-out" });
+}
+/** every slide is directed with one GSAP timeline: each element enters at its own beat (its --d), with a move that fits what it is */
+const HEB = "אבגדהוזחטיכלמנסעפצקרשת";
+function film(root: HTMLElement, i: number) {
+  W.tl?.kill(); (W.splits || []).forEach((x: any) => x.revert()); W.splits = [];
+  root.classList.add("gs");
+  if (RM()) return;
+  const tl = gsap.timeline({ defaults: { ease: "power3.out" } }); W.tl = tl;
+  const at = (e: HTMLElement) => parseFloat(e.style.getPropertyValue("--d")) || 0;
+  const band = W.root.querySelector(".pw-band");
+  if (i > 0) gsap.fromTo(band, { xPercent: i % 2 ? -115 : 115 }, { xPercent: 0, duration: 1, ease: "expo.out" });
+  root.querySelectorAll<HTMLElement>(".r, .z, .slap, .drop").forEach((e) => {
+    const t = at(e), txt = (e.textContent || "").trim(), plain = !e.children.length;
+    if (e.classList.contains("num")) {
+      tl.from(e, { scale: 3.2, opacity: 0, filter: "blur(18px)", duration: .75, ease: "expo.out" }, t);
+    } else if (e.classList.contains("st")) {
+      if (plain && e.classList.contains("w") && !/^[\d\s,.:%]+$/.test(txt)) {
+        // a name: it slams in and decodes out of random letters
+        e.textContent = "";
+        tl.from(e, { scale: 2.6, rotation: -10, opacity: 0, filter: "blur(16px)", duration: .6, ease: "expo.out" }, t)
+          .to(e, { duration: Math.min(1.4, .55 + txt.length * .05), scrambleText: { text: txt, chars: HEB, revealDelay: .2, speed: .7 }, ease: "none", onStart: () => sfx("glitchs") }, t);
+      } else if (plain && txt.length <= 24) {
+        const sp = SplitText.create(e, { type: "words,chars", charsClass: "ch", aria: "none" }); W.splits.push(sp);
+        tl.from(sp.chars, { yPercent: 130, rotationX: -95, transformPerspective: 500, transformOrigin: "50% 100%", opacity: 0, scale: 1.4, duration: .7, ease: "back.out(2.4)", stagger: { each: .045 } }, t);
+      } else tl.from(e, { scale: 2.4, rotation: -8, opacity: 0, filter: "blur(12px)", duration: .6, ease: "expo.out" }, t);
+    } else if (e.matches(".lbl") && plain && txt) {
+      e.textContent = "";
+      tl.to(e, { duration: .5 + txt.length * .02, scrambleText: { text: txt, chars: HEB, speed: 1 }, ease: "none" }, t);
+    } else if (e.matches(".lead, .sub, .small, .lbl")) {
+      const sp = SplitText.create(e, { type: "words", wordsClass: "wd2", aria: "none" }); W.splits.push(sp);
+      tl.from(sp.words, { y: 22, opacity: 0, filter: "blur(8px)", rotation: 4, duration: .6, stagger: .045 }, t);
+    } else if (e.classList.contains("z")) {
+      tl.from(e, { scale: 0, rotation: -35, opacity: 0, duration: 1, ease: "elastic.out(1, .45)" }, t)
+        .to(e, { y: -9, rotation: 4, duration: 1.7, yoyo: true, repeat: -1, ease: "sine.inOut" }, ">");
+    } else if (e.classList.contains("drop")) {
+      tl.from(e, { y: -innerHeight * .75, rotation: 28, opacity: 0, duration: 1.05, ease: "bounce.out" }, t);
+    } else if (e.classList.contains("chip")) {
+      tl.from(e, { scale: 0, rotation: -12, opacity: 0, duration: .55, ease: "back.out(3)" }, t);
+    } else tl.from(e, { y: 46, opacity: 0, filter: "blur(10px)", scale: .94, duration: .75 }, t);
+  });
 }
 /** the total-messages scene: real messages rain down and pile up, then blow apart */
 function avalanche() {
@@ -2101,6 +2145,9 @@ const WCSS = BUD_CSS + `/* the year summary */
 .pw-shapes .sh4{width:46vmin;height:46vmin;margin:-23vmin;background-image:radial-gradient(circle,#ffffff38 1.8px,transparent 2.2px);background-size:15px 15px;border-radius:50%;-webkit-mask-image:radial-gradient(circle,#000 40%,transparent 70%);mask-image:radial-gradient(circle,#000 40%,transparent 70%)}
 .pw-leak{position:absolute;inset:-20% -40%;z-index:12;pointer-events:none;opacity:0;mix-blend-mode:screen;filter:blur(30px);background:radial-gradient(40% 60% at 40% 50%,#ff9a3c,transparent 70%),radial-gradient(30% 50% at 60% 40%,#ff3d7f,transparent 70%)}
 .pw-ph .wd{display:inline-block}
+.pw-ph .gs .r,.pw-ph .gs .z,.pw-ph .gs .slap,.pw-ph .gs .drop{opacity:1;animation:none!important}
+.pw-ph .gs .slap{transform:rotate(var(--rot,-3deg))}.pw-ph .gs .drop{transform:rotate(var(--rot,-4deg))}.pw-ph .gs .z{transform:rotate(var(--rot,0deg))}
+.pw-ph .ch,.pw-ph .wd2{will-change:transform}
 .pw-ph .yr3{position:relative}
 .pw-ph .yr3 .st{display:flex;direction:ltr;gap:0}
 .pw-ph .yr3 .dg{display:inline-block;opacity:0;border:0!important;background:none!important;padding:0!important;box-shadow:none!important;margin:0!important;min-width:0!important}
