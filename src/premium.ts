@@ -785,7 +785,26 @@ function computeWrapped(msgs: Message[]) {
   const owlTop = top(owl)[0];
   const peakH = hours.indexOf(Math.max(...hours));
   let quiet: [number, number] | null = null; { let bs = -1, bl = 0; for (let s = 0; s < 24; s++) { let l = 0; while (l < 12 && hours[(s + l) % 24] === 0) l++; if (l > bl) { bl = l; bs = s; } } if (bl >= 2) quiet = [bs, (bs + bl) % 24]; }
+  // who wakes the group up, who asks, the longest silence, the longest streak
+  const starters = C(), asks = C(), askT = new Map<string, string>(); let sil: any = null, run = 1, best = { n: 1, end: all[0].ts! };
+  const dayIdx = (t: number) => Math.floor((t - new Date(t).getTimezoneOffset() * 6e4) / DAY);
+  for (let i = 1; i < all.length; i++) {
+    const m = all[i], gap = m.ts! - all[i - 1].ts!;
+    if (gap >= 4 * 3600e3) inc(starters, m.author);
+    if (!sil || gap > sil.ms) sil = { ms: gap, from: all[i - 1].ts!, by: m.author, t: m.text && !m.media ? m.text.slice(0, 70) : "" };
+    const dd = dayIdx(m.ts!) - dayIdx(all[i - 1].ts!);
+    if (dd === 1) { run++; if (run > best.n) best = { n: run, end: m.ts! }; } else if (dd > 1) run = 1;
+  }
+  all.forEach((m) => { if (m.text && !m.media && /\?\s*$/.test(m.text)) { inc(asks, m.author); if (m.text.length >= 8 && m.text.length <= 60) askT.set(m.author, m.text); } });
+  const st0 = top(starters)[0], as0 = top(asks)[0];
+  const extra = {
+    starter: st0 && st0[1] >= 5 ? { who: st0[0], n: st0[1], share: Math.round((st0[1] / [...starters.values()].reduce((a, b) => a + b, 0)) * 100) } : null,
+    asker: as0 && as0[1] >= 10 ? { who: as0[0], n: as0[1], ex: askT.get(as0[0]) || "" } : null,
+    silence: sil && sil.ms >= 36 * 3600e3 ? sil : null,
+    streak: best.n >= 7 ? best : null,
+  };
   return {
+    ...extra,
     year, days, total: all.length, people, first, last, kinds,
     perDay: all.length / days,
     day: { d: bd, m: bm, y: by_, n: bdn, share: Math.round((bdn / all.length) * 100), top: bdTop, month: monthDays },
@@ -872,7 +891,7 @@ function titleFor(D: any, name: string, used: Set<string>) {
 }
 
 // how many premium slides this chat has (for "and N more slides")
-function premiumCount(D: any) { return [1, 1, D.stick && D.stick[1] >= 5, D.night, D.pair && D.pair.n >= 10, D.word && D.word.n >= 10, D.emoji, D.owl, 1, D.dead, D.missing, D.voice && D.voice[1] >= 3, D.laugh && D.laugh[1] >= 3, D.fast, D.longest, D.mention, D.duo, D.ghost, D.deleted, D.firsts, D.crush, D.ignore, D.fan, D.monologue, predictionsOf(D).length >= 2].filter(Boolean).length; }
+function premiumCount(D: any) { return [D.starter, D.asker, D.silence, D.streak, 1, 1, D.stick && D.stick[1] >= 5, D.night, D.pair && D.pair.n >= 10, D.word && D.word.n >= 10, D.emoji, D.owl, 1, D.dead, D.missing, D.voice && D.voice[1] >= 3, D.laugh && D.laugh[1] >= 3, D.fast, D.longest, D.mention, D.duo, D.ghost, D.deleted, D.firsts, D.crush, D.ignore, D.fan, D.monologue, predictionsOf(D).length >= 2].filter(Boolean).length; }
 // ---------------------------------------------------------------- the year summary: the story
 let W: any = null;
 export function hasWrapped() { if (!P.wrapped && P.msgs.length) P.wrapped = computeWrapped(P.msgs); return !!P.wrapped; }
@@ -890,7 +909,7 @@ export function openWrapped() {
   P.opts?.music?.pause();
   const host = layer("pmw"), sr = host.attachShadow({ mode: "open" });
   W = { D: P.wrapped, host, root: sr as any, cur: -1, t0: 0, paused: false, pausedAt: 0, timers: [] as any[], raf: 0, slides: [] as any[], ac: null as any, fav: null as any };
-  W.root.innerHTML = `<style>${WCSS}</style><div class="pw-ph"><div class="pw-bg"></div><div class="pw-blob a"></div><div class="pw-blob b"></div><div class="pw-band"></div><div class="pw-wipe"></div><div class="pw-flash"></div><div class="pw-bars"></div>
+  W.root.innerHTML = `<style>${WCSS}</style><div class="pw-ph"><div class="pw-bg"></div><div class="pw-blob a"></div><div class="pw-blob b"></div><div class="pw-band"></div><div class="pw-wipe"></div><div class="pw-flash"></div><div class="pw-grain"></div><div class="pw-bars"></div>
     <div class="pw-hud"><div class="pw-who"><span class="pw-dot">💬</span><span>${esc(P.name || "הקבוצה")} <span class="pw-meta">סיכום ${W.D.year}</span></span></div><div class="pw-row"><button class="pw-ib" id="pw-mute" aria-label="השתקה">🔊</button><button class="pw-ib" id="pw-x" aria-label="סגירה">✕</button></div></div>
     <div class="pw-pill"></div><div class="pw-stage"></div><canvas class="pw-fx"></canvas><div class="pw-toast"></div>
     <div class="pw-start">${budSvg("party", 150)}<div class="pw-wm" dir="ltr"><small>WhatsApp</small><b>Wrapped</b></div><div class="st l w" style="--c:var(--pw-yellow)">${W.D.year}</div><div class="st s">הסיכום של הקבוצה</div>
@@ -928,6 +947,16 @@ function build() {
   const D = W.D, p0 = D.people[0], S: any[] = [], nm = (n: string) => esc(plainName(n));
   const big = (n: string) => plainName(n).length > 11 ? "m" : "l";
   const hit = (ms: number, f = "slap", c = 0) => { if (f === "boom" && ms >= 700) later(() => sfx("rise"), ms - 700); later(() => { sfx(f); vib(25); if (c) confetti(c); }, ms); };
+  // the cold open: a few seconds that feel like the start of a film
+  { const pool = P.msgs.filter((m: any) => m.text && !m.media && m.text.length >= 6 && m.text.length <= 42), feed: string[] = [];
+    for (let i = 0; i < 26 && pool.length; i++) { const m: any = pool[Math.floor(Math.random() * pool.length)]; feed.push(`<span><b>${nm(m.author)}</b> ${esc(m.text)}</span>`); }
+    S.push({ free: 1, cold: 1, bg: "#050309", band: "#050309", bt: "120%", dur: 6400, html: `
+    <div class="cold"><div class="lb t"></div><div class="lb b"></div>
+      <div class="c-feed"><div>${feed.join("")}${feed.join("")}</div></div>
+      <p class="c1">בובי מציג</p>
+      <div class="c-cnt"><b id="pc0">0</b><small>הודעות נסרקו</small></div>
+      <div class="c-title" dir="ltr"><small>WhatsApp</small><b>Wrapped</b><em>${D.year}</em><i class="c-sweep"></i></div>
+    </div>`, enter() { sfx("drone"); later(() => count("#pc0", D.total, 1900), 1300); later(() => sfx("rise"), 3000); hit(3700, "boom"); later(() => confetti(40, ["#fff", "#ffd23f"]), 3750); } }); }
   S.push({ free: 1, bg: "#3b2a8f", band: "#7b5cff", bt: "58%", dur: 6500, html: `
     <div class="lbl r" style="--d:.1s">${fmt(D.days)} ימים, ${fmt(D.people.length)} אנשים, צ'אט אחד</div>
     <div class="st xl w slap" style="--d:.3s;--c:var(--pw-yellow)">${D.year}</div>
@@ -1037,6 +1066,38 @@ function build() {
     <p class="lead r" style="--d:1.2s">בין חצות לחמש בבוקר.</p>
     <p class="sub r" style="--d:1.8s">${D.owl.morning ? `ובבוקר שוב פה, עם עוד ${fmt(D.owl.morning)} הודעות.<br>` : ""}מתי ישנים בכלל?</p>`,
     enter() { hit(500); later(() => count("#pc9", D.owl.n), 900); } });
+  if (D.starter) premium.push({ bg: "#ff6b3d", band: "#ffa928", bt: "16%", dur: 8000, html: `
+    <div class="z" style="--d:.1s;font-size:96px;line-height:1">⏰</div>
+    <div class="lbl r" style="--d:.3s">השעון המעורר של הקבוצה</div>
+    <div class="st ${big(D.starter.who)} w slap" style="--d:.6s;--c:var(--pw-yellow)">${nm(D.starter.who)}</div>
+    <div class="st m r num" style="--d:1s"><span id="pc20">0</span> פעמים</div>
+    <p class="lead r" style="--d:1.4s">העיר/ה את הקבוצה אחרי 4 שעות של שקט.</p>
+    <p class="sub r" style="--d:2s">${D.starter.share}% מכל ההתעוררויות. בלי זה, הקבוצה הייתה מתה מזמן. ⚰️</p>`,
+    enter() { hit(600); later(() => count("#pc20", D.starter.n), 1000); later(() => { sfx("ding"); vib([30, 40, 30, 40, 30]); }, 300); } });
+  if (D.asker) premium.push({ bg: "#1f7ae0", band: "#5fb4ff", bt: "64%", dur: 8500, html: `
+    <div class="z" style="--d:.1s;font-size:96px;line-height:1">❓</div>
+    <div class="lbl r" style="--d:.3s">מלך השאלות</div>
+    <div class="st ${big(D.asker.who)} w slap" style="--d:.6s;--c:var(--pw-yellow)">${nm(D.asker.who)}</div>
+    <div class="st m r num" style="--d:1s"><span id="pc21">0</span> שאלות</div>
+    ${D.asker.ex ? `<div class="chat"><div class="msg show" style="animation:pwRise .6s var(--pw-out) 1.6s backwards"><small>${nm(D.asker.who)}</small>${esc(D.asker.ex)}</div></div>` : ""}
+    <p class="sub r" style="--d:2.2s">מישהו פעם ענה? 🤔</p>`,
+    enter() { hit(600); later(() => count("#pc21", D.asker.n), 1000); later(() => sfx("pop"), 1600); } });
+  if (D.silence) { const h = Math.round(D.silence.ms / 3600e3), dd = Math.floor(h / 24), f = new Date(D.silence.from); premium.push({ bg: "#111827", band: "#1f2937", bt: "70%", dur: 9000, html: `
+    <div class="lbl r">השתיקה הכי ארוכה</div>
+    <div class="st xl w z num" style="--d:.3s;--c:#fff">${dd >= 2 ? fmt(dd) : fmt(h)}</div>
+    <div class="st m slap" style="--d:1.2s">${dd >= 2 ? "ימים" : "שעות"} בלי מילה</div>
+    <p class="small r" style="--d:1.6s">מ־${f.getDate()} ב${MONTHS[f.getMonth()]}. אף אחד. כלום. 🦗</p>
+    <p class="lead r" style="--d:2.4s">ומי שבר/ה את השתיקה: <b>${nm(D.silence.by)}</b></p>
+    ${D.silence.t ? `<div class="chat"><div class="msg show" style="animation:pwRise .6s var(--pw-out) 3s backwards"><small>${nm(D.silence.by)}</small>${esc(D.silence.t)}</div></div>` : ""}`,
+    enter() { W.duck = .15; later(() => { if (W) W.duck = 1; }, 2300); hit(1200); later(() => sfx("pop"), 3000); } }); }
+  if (D.streak) { const e = new Date(D.streak.end); premium.push({ bg: "#c2410c", band: "#f97316", bt: "58%", dur: 7500, html: `
+    <div class="z" style="--d:.1s;font-size:100px;line-height:1">🔥</div>
+    <div class="lbl r" style="--d:.3s">הרצף הכי ארוך</div>
+    <div class="st xl w num slap" style="--d:.6s;--c:var(--pw-yellow)" id="pc22">0</div>
+    <div class="st m r" style="--d:1.1s">ימים ברצף</div>
+    <p class="lead r" style="--d:1.5s">שלא עבר יום בלי הודעה. עד ${e.getDate()} ב${MONTHS[e.getMonth()]}.</p>
+    <p class="sub r" style="--d:2.1s">יותר מחויבים מכל קבוצת ספורט. 💪</p>`,
+    enter() { later(() => count("#pc22", D.streak.n, 1100), 600); hit(1700, "boom", 70); } }); }
   premium.push({ bg: "#7b5cff", band: "#a48cff", bt: "66%", dur: 8000, html: `
     <div class="lbl r">השעה של הקבוצה</div>
     <svg class="clockc r" style="--d:.2s" viewBox="0 0 250 250" id="pclk">${clockSvg(D.hours, D.peakH)}</svg>
@@ -1222,7 +1283,8 @@ function go(i: number) {
   const el = document.createElement("section"); el.className = "slide"; el.innerHTML = s.html; stage.append(el);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on")));
   [...W.root.querySelector(".pw-bars").children].forEach((b: any, k) => (b.firstChild.style.width = k < i ? "100%" : "0"));
-  W.root.querySelector(".pw-pill").textContent = s.taste ? "⭐ טעימה מהחלק הסגור" : s.trailer ? "🎬 קדימון" : s.free ? `חינם, ${i + 1} מתוך ${W.free.filter((x: any) => x.free && !x.taste).length}` : s.lock ? "🔒 פרימיום" : s.last && !P.on ? "🎁 הסיכום החינמי" : "⭐ פרימיום";
+  W.root.querySelector(".pw-pill").style.opacity = s.cold ? "0" : "1";
+  W.root.querySelector(".pw-pill").textContent = s.taste ? "⭐ טעימה מהחלק הסגור" : s.trailer ? "🎬 קדימון" : s.free ? `חינם, ${i} מתוך ${W.free.filter((x: any) => x.free && !x.taste && !x.cold).length}` : s.lock ? "🔒 פרימיום" : s.last && !P.on ? "🎁 הסיכום החינמי" : "⭐ פרימיום";
   W.energy = Math.min(1, i / 6); if (i > 0) sfx("whoosh");
   s.enter && s.enter(); W.t0 = performance.now(); W.paused = false;
 }
@@ -1246,6 +1308,8 @@ function teasers(D: any) {
   if (D.night) T.push({ e: "🌙", t: "ההודעה של 3 בלילה", w: nm(D.night.msgs[0].a), v: `נשלחה ב־${new Date(D.night.ts).toTimeString().slice(0, 5)}`, c: "#5fb4ff" });
   if (D.pair && D.pair.n >= 10) T.push({ e: "💍", t: "הזוג של הקבוצה", w: `${nm(D.pair.a[0])} ו${nm(D.pair.a[1])}`, v: `${fmt(D.pair.n)} תשובות מהירות`, c: "#ff9fc8" });
   if (D.ignore) T.push({ e: "🙄", t: "מי מתעלם ממי", w: `${nm(D.ignore.a)} ← ${nm(D.ignore.b)}`, v: `רק ${fmt(D.ignore.n)} תשובות כל השנה`, c: "#3fe0b0" });
+  if (D.silence) T.push({ e: "🤫", t: "השתיקה הכי ארוכה", w: `ומי שבר/ה אותה: ${nm(D.silence.by)}`, v: `${fmt(Math.round(D.silence.ms / 3600e3))} שעות בלי מילה`, c: "#64748b" });
+  if (D.starter) T.push({ e: "⏰", t: "השעון המעורר", w: nm(D.starter.who), v: `העיר/ה את הקבוצה ${fmt(D.starter.n)} פעמים`, c: "#ff6b3d" });
   if (D.owl) T.push({ e: "🦉", t: "ינשוף הלילה", w: nm(D.owl.who), v: `${fmt(D.owl.n)} הודעות אחרי חצות`, c: "#7b5cff" });
   if (D.word && D.word.n >= 10) T.push({ e: "🔤", t: "המילה של השנה", w: `<span class="bl">${esc(D.word.w)}</span>`, v: `${fmt(D.word.n)} פעמים`, c: "#3fe0b0" });
   T.splice(6);
@@ -1286,7 +1350,8 @@ let NB: AudioBuffer | null = null;
 function noise(t: number, d: number, v: number, ft: BiquadFilterType, ff: number, dest?: AudioNode, ff2?: number) { const ac = W.ac; if (!NB || NB.sampleRate !== ac.sampleRate) { NB = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const c = NB!.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1; } const s = ac.createBufferSource(); s.buffer = NB; const f = ac.createBiquadFilter(); f.type = ft; f.frequency.setValueAtTime(ff, t); if (ff2) f.frequency.exponentialRampToValueAtTime(ff2, t + d); f.Q.value = ft === "bandpass" ? 2 : .7; const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .01 + d); s.connect(f); f.connect(g); g.connect(dest || W.master); s.start(t); s.stop(t + d + .05); }
 function sfx(k: string) {
   if (!W || !W.ac || W.muted) return; const t = W.ac.currentTime;
-  if (k === "whoosh") { noise(t, .42, .32, "bandpass", 300, undefined, 4200); noise(t + .03, .3, .12, "highpass", 3000, undefined, 9000); osc("sine", 90, t, .3, .18, undefined, 45); }
+  if (k === "drone") { osc("sawtooth", 55, t, 3.6, .06, undefined, 58); osc("sine", 110, t, 3.6, .12); noise(t, 3.4, .05, "lowpass", 300, undefined, 1400); }
+  else if (k === "whoosh") { noise(t, .42, .32, "bandpass", 300, undefined, 4200); noise(t + .03, .3, .12, "highpass", 3000, undefined, 9000); osc("sine", 90, t, .3, .18, undefined, 45); }
   else if (k === "rise") { noise(t, .7, .22, "bandpass", 250, undefined, 5200); osc("sawtooth", 110, t, .7, .05, undefined, 880); }
   else if (k === "land") { osc("sine", 880, t, .18, .16, undefined, 1320); osc("triangle", 1760, t + .05, .25, .08); }
   else if (k === "glitch") { for (let i = 0; i < 5; i++) osc("square", 200 + Math.random() * 1400, t + i * .028, .025, .07); noise(t, .12, .2, "highpass", 2500); osc("sine", 140, t, .16, .35, undefined, 60); }
@@ -1957,6 +2022,34 @@ const WCSS = BUD_CSS + `/* the year summary */
 @keyframes pwBlobA{to{transform:translate(35%,25%) scale(1.25)}}@keyframes pwBlobB{to{transform:translate(-30%,-20%) scale(.85)}}
 .pw-wipe{position:absolute;inset:0;z-index:-1;pointer-events:none;clip-path:circle(0% at 50% 50%)}
 .pw-flash{position:absolute;inset:0;z-index:15;background:#fff;opacity:0;pointer-events:none}
+.pw-grain{position:absolute;inset:-50%;z-index:14;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:pwGrain .5s steps(4) infinite}
+.pw-ph::after{content:"";position:absolute;inset:0;z-index:13;pointer-events:none;background:radial-gradient(120% 85% at 50% 45%,transparent 55%,#0008 100%)}
+@keyframes pwGrain{25%{transform:translate(-4%,3%)}50%{transform:translate(3%,-5%)}75%{transform:translate(-2%,-2%)}}
+.pw-ph .slide:has(.cold){padding:0}
+.pw-ph .slide>.cold{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:#050309}
+.pw-ph .cold .lb{position:absolute;inset-inline:0;height:13%;background:#000;z-index:3;transform:scaleY(0);animation:pwLb .9s cubic-bezier(.23,1,.32,1) .1s forwards}
+.pw-ph .cold .lb.t{top:0;transform-origin:top}.pw-ph .cold .lb.b{bottom:0;transform-origin:bottom}
+@keyframes pwLb{to{transform:scaleY(1)}}
+.pw-ph .cold .c1{position:absolute;top:40%;margin:0;font-size:15px;letter-spacing:.5em;font-weight:700;color:#fff;opacity:0;animation:pwC1 1.7s ease .35s forwards}
+@keyframes pwC1{0%{opacity:0;letter-spacing:.9em;filter:blur(6px)}35%,70%{opacity:.9;letter-spacing:.5em;filter:none}100%{opacity:0;filter:blur(4px)}}
+.pw-ph .cold .c-feed{position:absolute;inset:0;overflow:hidden;opacity:0;animation:pwFeedIn 2.6s ease 1.2s forwards;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.pw-ph .cold .c-feed>div{display:flex;flex-direction:column;gap:9px;align-items:center;padding-top:20%;animation:pwFeed 2.6s linear 1.2s forwards}
+.pw-ph .cold .c-feed span{font-size:14px;color:#fff;background:#ffffff14;border-radius:12px;padding:5px 10px;max-width:80%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;filter:blur(.6px)}
+.pw-ph .cold .c-feed b{color:#1ed760;font-weight:700}
+@keyframes pwFeedIn{0%{opacity:0}15%,80%{opacity:.4}100%{opacity:0}}
+@keyframes pwFeed{to{transform:translateY(-55%)}}
+.pw-ph .cold .c-cnt{position:absolute;top:40%;display:grid;justify-items:center;padding:28px 60px;background:radial-gradient(closest-side,#050309 55%,#05030900);opacity:0;animation:pwCnt 2.4s ease 1.2s forwards;z-index:2}
+.pw-ph .cold .c-cnt b{font-size:64px;font-weight:900;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 30px #ffffff55}
+.pw-ph .cold .c-cnt small{font-size:14px;letter-spacing:.2em;opacity:.7}
+@keyframes pwCnt{0%{opacity:0;transform:scale(.9);filter:none}15%,85%{opacity:1;transform:none;filter:none}100%{opacity:0;transform:scale(1.4);filter:blur(8px)}}
+.pw-ph .cold .c-title{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;line-height:.9;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;opacity:0;animation:pwTitle .9s cubic-bezier(.2,1.4,.35,1) 3.7s forwards;overflow:hidden;padding:6px 10px}
+.pw-ph .cold .c-title small{font-size:22px;font-weight:800;color:#1ed760}
+.pw-ph .cold .c-title b{font-size:76px;font-weight:900;letter-spacing:-.055em;background:linear-gradient(95deg,#fff 30%,#ffd23f 70%,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pw-ph .cold .c-title em{font-style:normal;font-size:58px;font-weight:900;letter-spacing:-.05em;color:#fff}
+.pw-ph .cold .c-sweep{position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffffcc 50%,transparent 65%);transform:translateX(-120%);animation:pwSweep 1s ease 4.3s forwards;mix-blend-mode:overlay}
+@keyframes pwTitle{0%{opacity:0;transform:scale(2.2);filter:blur(14px)}60%{opacity:1;filter:none}100%{opacity:1;transform:none}}
+@keyframes pwSweep{to{transform:translateX(120%)}}
+@media (prefers-reduced-motion:reduce){.pw-grain{animation:none}.pw-ph .cold *{animation-duration:.01s!important;animation-delay:0s!important}}
 .pw-ph .tr-deck{position:relative;width:min(300px,82%);height:250px;perspective:900px}
 .pw-ph .tr-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px;border-radius:26px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 85%,#000) ,color-mix(in srgb,var(--c) 45%,#0b0820));border:2px solid #ffffff40;box-shadow:0 20px 50px #0009;opacity:0;transform:translateX(60%) rotateY(-35deg) scale(.85);transition:transform .5s cubic-bezier(.23,1,.32,1),opacity .35s}
 .pw-ph .tr-c.show{opacity:1;transform:none}
@@ -2510,3 +2603,5 @@ function css() {
 `;
   document.head.append(s);
 }
+/** local testing only: open everything without paying */
+export function __qaUnlock() { if (!/^(localhost|127\.)/.test(location.hostname)) return; P.on = true; emit("unlock"); }
