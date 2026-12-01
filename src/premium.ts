@@ -909,7 +909,7 @@ export function openWrapped() {
   P.opts?.music?.pause();
   const host = layer("pmw"), sr = host.attachShadow({ mode: "open" });
   W = { D: P.wrapped, host, root: sr as any, cur: -1, t0: 0, paused: false, pausedAt: 0, timers: [] as any[], raf: 0, slides: [] as any[], ac: null as any, fav: null as any };
-  W.root.innerHTML = `<style>${WCSS}</style><div class="pw-ph"><div class="pw-bg"></div><div class="pw-blob a"></div><div class="pw-blob b"></div><div class="pw-band"></div><div class="pw-wipe"></div><div class="pw-flash"></div><div class="pw-grain"></div><div class="pw-bars"></div>
+  W.root.innerHTML = `<style>${WCSS}</style><div class="pw-ph"><div class="pw-bg"></div><div class="pw-blob a"></div><div class="pw-blob b"></div><div class="pw-shapes"><i class="sh1"></i><i class="sh2"></i><i class="sh3"></i><i class="sh4"></i></div><div class="pw-band"></div><div class="pw-leak"></div><div class="pw-wipe"></div><div class="pw-flash"></div><div class="pw-grain"></div><div class="pw-bars"></div>
     <div class="pw-hud"><div class="pw-who"><span class="pw-dot">💬</span><span>${esc(P.name || "הקבוצה")} <span class="pw-meta">סיכום ${W.D.year}</span></span></div><div class="pw-row"><button class="pw-ib" id="pw-mute" aria-label="השתקה">🔊</button><button class="pw-ib" id="pw-x" aria-label="סגירה">✕</button></div></div>
     <div class="pw-pill"></div><div class="pw-stage"></div><canvas class="pw-fx"></canvas><div class="pw-toast"></div>
     <div class="pw-start">${budSvg("party", 150)}<div class="pw-wm" dir="ltr"><small>WhatsApp</small><b>Wrapped</b></div><div class="st l w" style="--c:var(--pw-yellow)">${W.D.year}</div><div class="st s">הסיכום של הקבוצה</div>
@@ -1285,6 +1285,7 @@ function go(i: number) {
   W.root.querySelector(".pw-ph").style.setProperty("--blob", s.band);
   W.root.querySelector(".pw-bg").style.backgroundColor = s.bg; const bd = W.root.querySelector(".pw-band"); bd.style.backgroundColor = s.band; bd.style.top = s.bt;
   const el = document.createElement("section"); el.className = "slide"; el.innerHTML = s.html; stage.append(el);
+  words(el); scene(i, s);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on")));
   [...W.root.querySelector(".pw-bars").children].forEach((b: any, k) => (b.firstChild.style.width = k < i ? "100%" : "0"));
   W.root.querySelector(".pw-pill").style.opacity = s.cold || s.chapter ? "0" : "1";
@@ -1305,6 +1306,25 @@ function impact(power = 1) {
   st?.animate([{ transform: "none" }, { transform: `translate(${a}px,${-a * .6}px) rotate(.6deg)` }, { transform: `translate(${-a * .8}px,${a * .5}px) rotate(-.5deg)` }, { transform: `translate(${a * .4}px,0)` }, { transform: "none" }], { duration: 340, easing: "ease-out" });
   fl?.animate([{ opacity: .38 * power }, { opacity: 0 }], { duration: 420, easing: "ease-out" });
 }
+/** subtitles that arrive word by word, like in a film */
+function words(root: HTMLElement) {
+  root.querySelectorAll(".lead, .lbl, .sub, .pre").forEach((box) => {
+    let k = 0; const walk = (n: Node) => { [...n.childNodes].forEach((c) => {
+      if (c.nodeType === 3) { const parts = (c.textContent || "").split(/(\s+)/); if (parts.length < 2 && !parts[0].trim()) return; const f = document.createDocumentFragment();
+        parts.forEach((w) => { if (!w) return; if (/^\s+$/.test(w)) f.append(w); else { const sp = document.createElement("span"); sp.className = "wd"; sp.style.setProperty("--wi", String(k++)); sp.textContent = w; f.append(sp); } }); c.replaceWith(f); }
+      else if (c.nodeType === 1 && !(c as HTMLElement).classList.contains("bl") && !(c as HTMLElement).classList.contains("wd")) walk(c); }); };
+    walk(box);
+  });
+}
+/** the moving shapes behind every slide: each slide moves them somewhere new, so the background is never still */
+function scene(i: number, s: any) {
+  if (!W) return; const sh = W.root.querySelector(".pw-shapes") as HTMLElement, rnd = (k: number) => { const x = Math.sin((i + 1) * 9301 + k * 49297) * 233280; return x - Math.floor(x); };
+  sh.style.opacity = s.cold || s.chapter ? "0" : "1";
+  [1, 2, 3, 4].forEach((n) => { const e = sh.querySelector(".sh" + n) as HTMLElement; e.style.transform = `translate(${Math.round(rnd(n) * 80 - 40)}%, ${Math.round(rnd(n + 7) * 80 - 40)}%) rotate(${Math.round(rnd(n + 3) * 360)}deg) scale(${(.7 + rnd(n + 11) * .8).toFixed(2)})`; });
+  if (i > 0 && !RM() && !s.chapter) { const lk = W.root.querySelector(".pw-leak") as HTMLElement; lk.animate([{ opacity: 0, transform: "translateX(-70%) rotate(-12deg)" }, { opacity: .55, offset: .4 }, { opacity: 0, transform: "translateX(70%) rotate(-12deg)" }], { duration: 1100, easing: "cubic-bezier(.4,0,.2,1)" }); }
+}
+/** on every kick of the music the background breathes */
+function pulse() { if (!W || RM() || W.paused) return; W.root.querySelector(".pw-shapes")?.animate([{ scale: "1.035" }, { scale: "1" }], { duration: 260, easing: "cubic-bezier(.23,1,.32,1)" }); }
 /** a black title card between parts of the story */
 function chapter(k: string, t: string, c: string) {
   return { chapter: 1, bg: "#050309", band: "#050309", bt: "120%", dur: 2700, html: `
@@ -1349,7 +1369,7 @@ function initAudio() {
   const CH = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], hz = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
   W.music = setInterval(() => { if (!W) return; const spb = 60 / 104 / 4; while (nt < ac.currentTime + .12) { const s = step % 16, ch = CH[Math.floor(step / 16) % 4], e = W.energy || 0;
     W.mg.gain.setTargetAtTime(.3 * W.duck, nt, .1);
-    if (s % 4 === 0) osc("sine", 150, nt, .28, .9, W.mg, 40);
+    if (s % 4 === 0) { osc("sine", 150, nt, .28, .9, W.mg, 40); const at = Math.max(0, (nt - ac.currentTime) * 1000); setTimeout(pulse, at); }
     if (s === 4 || s === 12) noise(nt, .16, .35 * (.5 + e), "bandpass", 1800, W.mg);
     if (s % 2 === 1) noise(nt, .04, .18, "highpass", 7000, W.mg);
     if (s % 4 === 2) osc("triangle", hz(ch[0] - 12), nt, .22, .5, W.mg);
@@ -2033,6 +2053,17 @@ const WCSS = BUD_CSS + `/* the year summary */
 .pw-blob.a{top:-15%;left:-20%;animation:pwBlobA 9s ease-in-out infinite alternate}.pw-blob.b{bottom:-20%;right:-25%;animation:pwBlobB 11s ease-in-out infinite alternate}
 @keyframes pwBlobA{to{transform:translate(35%,25%) scale(1.25)}}@keyframes pwBlobB{to{transform:translate(-30%,-20%) scale(.85)}}
 .pw-wipe{position:absolute;inset:0;z-index:-1;pointer-events:none;clip-path:circle(0% at 50% 50%)}
+.pw-shapes{position:absolute;inset:0;z-index:-1;pointer-events:none;transition:opacity .6s}
+.pw-shapes i{position:absolute;top:50%;left:50%;transition:transform 1.4s cubic-bezier(.65,0,.35,1)}
+.pw-shapes .sh1{width:130vmin;height:130vmin;margin:-65vmin;border-radius:50%;border:2px solid #ffffff22;box-shadow:inset 0 0 0 46px #ffffff08}
+.pw-shapes .sh2{width:58vmin;height:58vmin;margin:-29vmin;border-radius:38% 62% 55% 45%/45% 40% 60% 55%;background:linear-gradient(135deg,#ffffff1c,#ffffff05);backdrop-filter:blur(2px)}
+.pw-shapes .sh3{width:34vmin;height:34vmin;margin:-17vmin;border:14px solid #ffffff14;border-radius:26%}
+.pw-shapes .sh4{width:46vmin;height:46vmin;margin:-23vmin;background-image:radial-gradient(circle,#ffffff38 1.8px,transparent 2.2px);background-size:15px 15px;border-radius:50%;-webkit-mask-image:radial-gradient(circle,#000 40%,transparent 70%);mask-image:radial-gradient(circle,#000 40%,transparent 70%)}
+.pw-leak{position:absolute;inset:-20% -40%;z-index:12;pointer-events:none;opacity:0;mix-blend-mode:screen;filter:blur(30px);background:radial-gradient(40% 60% at 40% 50%,#ff9a3c,transparent 70%),radial-gradient(30% 50% at 60% 40%,#ff3d7f,transparent 70%)}
+.pw-ph .wd{display:inline-block}
+.pw-ph .on .wd{opacity:0;animation:pwWd .55s cubic-bezier(.23,1,.32,1) forwards;animation-delay:calc(var(--d,0s) + var(--wi) * 55ms)}
+@keyframes pwWd{from{opacity:0;transform:translateY(.55em) rotate(4deg);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@media (prefers-reduced-motion:reduce){.pw-shapes i{transition:none}.pw-ph .on .wd{animation:none;opacity:1}}
 .pw-flash{position:absolute;inset:0;z-index:15;background:#fff;opacity:0;pointer-events:none}
 .pw-stage{position:absolute;inset:0;transform-origin:50% 55%}
 .pw-ph .slide.on{animation:pwFocus .75s cubic-bezier(.23,1,.32,1)}
