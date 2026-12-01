@@ -1005,8 +1005,8 @@ function build() {
           .fromTo(fl, { opacity: .32 }, { opacity: 0, duration: .25, ease: "power2.out" }, t + .45)
           .fromTo(c.querySelector(".tr-e"), { scale: .2, rotation: -40 }, { scale: 1, rotation: 0, duration: .7, ease: "elastic.out(1, .4)" }, t + .25);
         if (!last) tl.to(c, { x: -460, y: -60, rotation: -32, autoAlpha: 0, duration: .45, ease: "power3.in" }, t + .9); });
-      tl.call(() => { gsap.set(cs, { clearProps: "all" }); deck.classList.add("all"); sfx("boom"); confetti(70, ["#ffd23f", "#ff3d7f", "#fff"]);
-        gsap.from(cs, { scale: 0, rotation: () => gsap.utils.random(-40, 40), y: 120, autoAlpha: 0, duration: .6, ease: "back.out(2)", stagger: { each: .06, from: "center" } }); }, undefined, .7 + cs.length * 1.05); } }); }
+      tl.call(() => { gsap.killTweensOf(cs); gsap.set(cs, { clearProps: "all" }); deck.classList.add("all"); sfx("boom"); confetti(70, ["#ffd23f", "#ff3d7f", "#fff"]);
+        gsap.fromTo(cs, { scale: 0, rotation: () => gsap.utils.random(-40, 40), x: 0, y: 120, autoAlpha: 0 }, { scale: 1, rotation: 0, x: 0, y: 0, autoAlpha: 1, duration: .6, ease: "back.out(2)", stagger: { each: .06, from: "center" } }); }, undefined, .7 + cs.length * 1.05); } }); }
   if (!P.on) S.push({ lock: 1, bg: "#17112e", band: "#2a1f55", bt: "30%", dur: 0, html: (cliff ? `
     <div class="lbl r">השקופית הבאה: ${cliff.t}</div>
     <div class="cliff z" style="--d:.2s"><span class="bl">${nm(cliff.a)}</span><small>${cliff.mid}</small><span class="bl">${nm(cliff.b)}</span><b class="num" id="pcl">0</b><em>${cliff.u}</em><i class="lk">🔒</i></div>
@@ -2195,6 +2195,8 @@ const WCSS = BUD_CSS + `/* the year summary */
 .pw-ph .wd{display:inline-block}
 .pw-shut{position:absolute;inset:0;z-index:11;display:flex;pointer-events:none}.pw-shut i{flex:1;transform:scaleY(0)}
 .pw-ph .gs .tr-c{transition:none;transform:none}
+.pw-ph .gs .tr-deck.all .tr-c{animation:none!important}
+.pw-ph .tr-deck.all .tr-c:last-child:nth-child(3n+1){grid-column:2}
 .pw-ph .slide.on.t4{animation:pwFocus .75s cubic-bezier(.23,1,.32,1) .2s backwards}
 .pw-ph .gs .r,.pw-ph .gs .z,.pw-ph .gs .slap,.pw-ph .gs .drop{opacity:1;animation:none!important}
 .pw-ph .gs .slap{transform:rotate(var(--rot,-3deg))}.pw-ph .gs .drop{transform:rotate(var(--rot,-4deg))}.pw-ph .gs .z{transform:rotate(var(--rot,0deg))}
