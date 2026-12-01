@@ -960,18 +960,19 @@ function build() {
   S.push({ ...chapter("פרק ראשון", "השנה במספרים", "#ffd23f"), free: 1 });
   S.push({ free: 1, bg: "#3b2a8f", band: "#7b5cff", bt: "58%", dur: 6500, html: `
     <div class="lbl r" style="--d:.1s">${fmt(D.days)} ימים, ${fmt(D.people.length)} אנשים, צ'אט אחד</div>
-    <div class="st xl w slap" style="--d:.3s;--c:var(--pw-yellow)">${D.year}</div>
+    <div class="yr3"><div class="st xl w" style="--c:var(--pw-yellow)">${[...String(D.year)].map((c, k) => `<span class="dg" style="--k:${k}">${c}</span>`).join("")}</div><i class="flare"></i></div>
     <div class="st ${plainName(P.name || "").length > 12 ? "s" : "m"} slap" style="--d:.6s;--rot:2deg">של ${esc(P.name || "הקבוצה")}</div>
     <div class="z" style="--d:.9s">${budSvg("party", 140)}</div>
-    <p class="lead r" style="--d:1.2s">עברתי על כל ההודעות שלכם.<br>כן, גם על אלה של 2 בלילה.</p>`, enter() { hit(300); hit(600); hit(950, "boom", 90); } });
+    <p class="lead r" style="--d:1.2s">עברתי על כל ההודעות שלכם.<br>כן, גם על אלה של 2 בלילה.</p>`, enter() { sfx("rise"); [0, 1, 2, 3].forEach((k) => later(() => sfx("slap"), 120 + k * 110)); hit(620, "boom", 90); } });
   const k = D.kinds, chips = [[k.sticker, "🤡", "סטיקרים"], [k.audio, "🎙️", "הקלטות"], [k.image, "📸", "תמונות"], [(k.video || 0) + (k.gif || 0), "🎬", "סרטונים"]].filter((c) => c[0]);
-  S.push({ free: 1, bg: "#ff3d7f", band: "#ff7aa8", bt: "20%", dur: 7500, html: `
+  S.push({ free: 1, bg: "#ff3d7f", band: "#ff7aa8", bt: "20%", dur: 9000, html: `
+    <div class="aval" id="paval"></div>
     <div class="lbl r">השנה הזאת שלחתם</div>
     <div class="st xl w z num" style="--d:.2s;--c:var(--pw-yellow)" id="pc1">0</div>
-    <div class="st m slap" style="--d:1.3s">הודעות</div>
-    <p class="lead r" style="--d:1.7s">${D.perDay >= 1 ? `בערך ${fmt(D.perDay)} ביום. מישהו פה עובד בכלל? 🤨` : `קבוצה רגועה. אולי מדי. 😴`}</p>
-    <div class="chips">${chips.map((c, i) => `<span class="chip r" style="--d:${2.1 + i * .15}s">${c[1]} ${fmt(c[0] as number)} ${c[2]}</span>`).join("")}</div>`,
-    enter() { later(() => count("#pc1", D.total), 250); hit(1300); chips.forEach((_, i) => later(() => sfx("pop"), 2100 + i * 150)); } });
+    <div class="st m slap" style="--d:2.5s">הודעות</div>
+    <p class="lead r" style="--d:2.9s">${D.perDay >= 1 ? `בערך ${fmt(D.perDay)} ביום. מישהו פה עובד בכלל? 🤨` : `קבוצה רגועה. אולי מדי. 😴`}</p>
+    <div class="chips">${chips.map((c, i) => `<span class="chip r" style="--d:${3.3 + i * .15}s">${c[1]} ${fmt(c[0] as number)} ${c[2]}</span>`).join("")}</div>`,
+    enter() { avalanche(); later(() => count("#pc1", D.total, 2000), 250); hit(2500, "boom", 120); chips.forEach((_, i) => later(() => sfx("pop"), 3300 + i * 150)); } });
   const opts4 = shuffle(D.people.slice(0, 4).map((p: any) => p[0]));
   if (opts4.length >= 2) S.push({ free: 1, guess: 1, bg: "#1f7ae0", band: "#5fb4ff", bt: "62%", dur: 0, html: `
     <div class="z">${budSvg("think", 96)}</div>
@@ -1265,8 +1266,11 @@ function answer(b: HTMLButtonElement) {
   later(() => {
     const o = W.root.querySelector("#popts"); o.style.transition = ".3s"; o.style.opacity = 0;
     setTimeout(() => { if (!W) return; o.remove(); const r = W.root.querySelector("#prace"); r.hidden = false; const T = D.people.slice(0, 6), mx = T[0][1];
-      r.innerHTML = T.map((t: any) => `<div><span>${esc(plainName(t[0]))}</span><i></i><em>${fmt(t[1])}</em></div>`).join("");
-      requestAnimationFrame(() => requestAnimationFrame(() => r.querySelectorAll("i").forEach((i: HTMLElement, k: number) => (i.style.width = (T[k][1] / mx) * 58 + "%")))); sfx("whoosh"); }, 300);
+      const pod = [T[1], T[0], T[2]].filter(Boolean);
+      r.className = "podium"; r.innerHTML = `<i class="beam l"></i><i class="beam r"></i><div class="pd">${pod.map((t: any, k: number) => { const first = t === T[0];
+        return `<div class="pc ${first ? "one" : ""}" style="--h:${first ? 150 : t === T[1] ? 104 : 72}px;--k:${first ? 2 : k}"><div class="pav">${first ? `<em class="crown">👑</em>` : ""}${esc([...plainName(t[0])][0] || "?")}</div><b>${esc(plainName(t[0]))}</b><small>${fmt(t[1])}</small><div class="col"><span>${first ? 1 : t === T[1] ? 2 : 3}</span></div></div>`; }).join("")}</div>
+        ${T.slice(3).length ? `<div class="rest">${T.slice(3).map((t: any, k: number) => `<span>${k + 4}. ${esc(plainName(t[0]))} · ${fmt(t[1])}</span>`).join("")}</div>` : ""}`;
+      sfx("rise"); later(() => { sfx("boom"); confetti(140); vib([30, 40, 60]); }, 1500); }, 300);
     const gap = D.people[1] ? D.people[0][1] - D.people[1][1] : 0, w = plainName(D.people[0][0]);
     W.root.querySelector("#pgres").innerHTML = right ? `<b>בול!</b> אתם מכירים את החפרן שלכם.${gap ? ` ${esc(w)} ניצח/ה בהפרש של ${fmt(gap)} הודעות.` : ""}` : `<b>לא!</b> זה ${esc(w)}.${gap && gap < D.people[0][1] * .1 ? " אבל היה צמוד." : ""}`;
     s.dur = 6500; W.t0 = performance.now();
@@ -1306,6 +1310,24 @@ function impact(power = 1) {
   if (!W || RM()) return; const st = W.root.querySelector(".pw-stage") as HTMLElement, fl = W.root.querySelector(".pw-flash") as HTMLElement, a = 9 * power;
   st?.animate([{ transform: "none" }, { transform: `translate(${a}px,${-a * .6}px) rotate(.6deg)` }, { transform: `translate(${-a * .8}px,${a * .5}px) rotate(-.5deg)` }, { transform: `translate(${a * .4}px,0)` }, { transform: "none" }], { duration: 340, easing: "ease-out" });
   fl?.animate([{ opacity: .38 * power }, { opacity: 0 }], { duration: 420, easing: "ease-out" });
+}
+/** the total-messages scene: real messages rain down and pile up, then blow apart */
+function avalanche() {
+  const box = W?.root.querySelector("#paval") as HTMLElement; if (!box || RM()) return;
+  const pool = P.msgs.filter((m: any) => m.text && !m.media && m.text.length >= 3 && m.text.length <= 26);
+  const N = 46, els: HTMLElement[] = [], H = box.clientHeight || 700, Wd = box.clientWidth || 390;
+  for (let i = 0; i < N; i++) {
+    const m: any = pool.length ? pool[Math.floor(Math.random() * pool.length)] : { text: "חחחח" }, e = document.createElement("span");
+    e.className = "ab" + (i % 3 === 0 ? " me" : ""); e.textContent = m.text; box.append(e); els.push(e);
+    const x = Math.random() * (Wd - 120), pile = H - 40 - Math.floor(i / 6) * 30 - Math.random() * 20, rot = (Math.random() - .5) * 40;
+    e.style.left = x + "px";
+    e.animate([{ transform: `translateY(-80px) rotate(${rot * 2}deg)`, opacity: 1 }, { transform: `translateY(${pile}px) rotate(${rot}deg)`, opacity: 1, offset: .75 }, { transform: `translateY(${pile - 14}px) rotate(${rot * .6}deg)`, offset: .87 }, { transform: `translateY(${pile}px) rotate(${rot}deg)`, opacity: 1 }],
+      { duration: 900 + Math.random() * 300, delay: 60 + i * 42, easing: "cubic-bezier(.5,0,.9,.5)", fill: "both" });
+    if (i % 5 === 0) later(() => sfx("pop"), 60 + i * 42 + 700);
+  }
+  later(() => els.forEach((e) => { const a = Math.random() * Math.PI * 2, d = 500 + Math.random() * 400, cur = getComputedStyle(e).transform;
+    e.animate([{ transform: cur, opacity: 1 }, { transform: `${cur === "none" ? "" : cur} translate(${Math.cos(a) * d}px, ${Math.sin(a) * d - 200}px) rotate(${(Math.random() - .5) * 720}deg) scale(.6)`, opacity: 0 }], { duration: 900, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" }); }), 2450);
+  later(() => box.remove(), 3600);
 }
 /** big names decode out of random letters, like a film title being revealed */
 function scramble(root: HTMLElement) {
@@ -2079,6 +2101,39 @@ const WCSS = BUD_CSS + `/* the year summary */
 .pw-shapes .sh4{width:46vmin;height:46vmin;margin:-23vmin;background-image:radial-gradient(circle,#ffffff38 1.8px,transparent 2.2px);background-size:15px 15px;border-radius:50%;-webkit-mask-image:radial-gradient(circle,#000 40%,transparent 70%);mask-image:radial-gradient(circle,#000 40%,transparent 70%)}
 .pw-leak{position:absolute;inset:-20% -40%;z-index:12;pointer-events:none;opacity:0;mix-blend-mode:screen;filter:blur(30px);background:radial-gradient(40% 60% at 40% 50%,#ff9a3c,transparent 70%),radial-gradient(30% 50% at 60% 40%,#ff3d7f,transparent 70%)}
 .pw-ph .wd{display:inline-block}
+.pw-ph .yr3{position:relative}
+.pw-ph .yr3 .st{display:flex;direction:ltr;gap:0}
+.pw-ph .yr3 .dg{display:inline-block;opacity:0;border:0!important;background:none!important;padding:0!important;box-shadow:none!important;margin:0!important;min-width:0!important}
+.pw-ph .on .dg{animation:pwDg .6s cubic-bezier(.2,1.4,.35,1) forwards;animation-delay:calc(.12s + var(--k) * .11s)}
+.pw-ph .dg:nth-child(1){--fx:-160px;--fy:-220px;--fr:-70deg}.pw-ph .dg:nth-child(2){--fx:80px;--fy:-300px;--fr:50deg}.pw-ph .dg:nth-child(3){--fx:-60px;--fy:260px;--fr:-40deg}.pw-ph .dg:nth-child(4){--fx:180px;--fy:200px;--fr:80deg}
+@keyframes pwDg{from{opacity:0;transform:translate(var(--fx),var(--fy)) rotate(var(--fr)) scale(2.4);filter:blur(8px)}to{opacity:1;transform:rotate(-3deg);filter:none}}
+.pw-ph .flare{position:absolute;left:50%;top:50%;width:520px;height:6px;margin:-3px 0 0 -260px;border-radius:50%;background:radial-gradient(closest-side,#fff,#ffd23f99 40%,transparent);opacity:0;mix-blend-mode:screen;filter:blur(1px)}
+.pw-ph .on .flare{animation:pwFlare 1.1s ease-out .6s forwards}
+.pw-ph .flare::after{content:"";position:absolute;left:50%;top:50%;width:90px;height:90px;margin:-45px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffd23f66 30%,transparent 70%)}
+@keyframes pwFlare{0%{opacity:0;transform:scaleX(.2)}20%{opacity:1;transform:scaleX(1.1)}100%{opacity:0;transform:scaleX(1.4)}}
+.pw-ph .slide>.aval{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.pw-ph .aval .ab{position:absolute;top:0;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:700;color:#1d1636;background:#fff;border:2.5px solid #1d1636;border-radius:14px 14px 14px 4px;padding:5px 10px;box-shadow:0 3px 0 #1d1636}
+.pw-ph .aval .ab.me{background:#d9fdd3;border-radius:14px 14px 4px 14px}
+.pw-ph .slide:has(.aval) #pc1{position:relative;z-index:2;filter:drop-shadow(0 0 24px #0008)}
+.pw-ph .podium{position:relative;width:100%;max-width:340px;display:grid;gap:10px}
+.pw-ph .podium .beam{position:absolute;top:-260px;width:120px;height:520px;background:linear-gradient(#fff6,transparent 80%);clip-path:polygon(45% 0,55% 0,100% 100%,0 100%);filter:blur(6px);opacity:0;mix-blend-mode:screen;transform-origin:50% 0;z-index:0}
+.pw-ph .podium .beam.l{left:-20px;animation:pwBeamL 1.6s cubic-bezier(.65,0,.35,1) forwards}.pw-ph .podium .beam.r{right:-20px;animation:pwBeamR 1.6s cubic-bezier(.65,0,.35,1) forwards}
+@keyframes pwBeamL{0%{opacity:0;transform:rotate(40deg)}30%{opacity:1}100%{opacity:.9;transform:rotate(-18deg)}}
+@keyframes pwBeamR{0%{opacity:0;transform:rotate(-40deg)}30%{opacity:1}100%{opacity:.9;transform:rotate(18deg)}}
+.pw-ph .pd{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:8px;height:270px;direction:ltr}
+.pw-ph .pc{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+.pw-ph .pc .pav{position:relative;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#1d1636;font-weight:800;font-size:22px;border:3px solid #1d1636;opacity:0;animation:pwRise .5s var(--pw-out) forwards;animation-delay:calc(.3s + var(--k) * .35s)}
+.pw-ph .pc.one .pav{width:66px;height:66px;font-size:30px;background:var(--pw-yellow)}
+.pw-ph .pc b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0;animation:pwRise .5s var(--pw-out) forwards;animation-delay:calc(.4s + var(--k) * .35s)}
+.pw-ph .pc small{font-size:12px;opacity:0;animation:pwRise .5s var(--pw-out) forwards;animation-delay:calc(.45s + var(--k) * .35s)}
+.pw-ph .pc .col{width:100%;height:var(--h);border-radius:12px 12px 0 0;background:linear-gradient(#ffffffe6,#ffffffa6);border:3px solid #1d1636;border-bottom:0;display:grid;place-items:start center;padding-top:8px;transform-origin:bottom;transform:scaleY(0);animation:pwCol .7s cubic-bezier(.2,1.3,.35,1) forwards;animation-delay:calc(var(--k) * .35s)}
+.pw-ph .pc.one .col{background:linear-gradient(#ffd23f,#ffb200)}
+.pw-ph .pc .col span{font-size:28px;font-weight:900;color:#1d1636}
+@keyframes pwCol{to{transform:scaleY(1)}}
+.pw-ph .crown{position:absolute;top:-34px;left:50%;font-style:normal;font-size:34px;transform:translateX(-50%);animation:pwCrown .6s cubic-bezier(.2,1.5,.35,1) 1.5s backwards}
+@keyframes pwCrown{from{transform:translate(-50%,-160px) rotate(-30deg);opacity:0}}
+.pw-ph .podium .rest{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:12px;font-weight:700}
+.pw-ph .podium .rest span{background:#0003;border-radius:99px;padding:3px 10px;opacity:0;animation:pwRise .4s var(--pw-out) 1.9s forwards}
 /* three kinds of cut, so the story never repeats one move */
 .pw-ph .slide.on.t2{animation:pwPushIn .6s cubic-bezier(.23,1,.32,1)}
 .pw-ph .slide.on.leave.t2{animation:pwPushOut .45s cubic-bezier(.55,0,.75,.1) forwards}
