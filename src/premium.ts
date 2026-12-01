@@ -1380,7 +1380,7 @@ function fitText(root: HTMLElement) {
 }
 /** a giant word drifts behind every scene, like a set seen through a moving camera */
 function ghost(root: HTMLElement, i: number) {
-  if (root.querySelector(".cold, .chap")) return;
+  if (root.querySelector(".cold, .chap") || root.classList.contains("lockslide")) return;
   const src = [...root.querySelectorAll<HTMLElement>(".st")].map((e) => (e.textContent || "").trim()).find((t) => t && !/^0$/.test(t)) || (root.querySelector(".lbl")?.textContent || "").trim();
   if (!src) return; const g = document.createElement("div"); g.className = "ghost"; g.setAttribute("aria-hidden", "true"); g.textContent = src.slice(0, 18); root.prepend(g);
   const dur = ((W.slides[i] && W.slides[i].dur) || 8000) / 1000;
@@ -2252,7 +2252,7 @@ const WCSS = BUD_CSS + `/* the year summary */
 .pw-ph .on .z{animation:pwZoom .8s var(--pw-spring) forwards,pwFloat 2.8s ease-in-out calc(var(--d,0s) + .8s) infinite alternate;animation-delay:var(--d,0s),calc(var(--d,0s) + .8s)}
 @keyframes pwFloat{from{translate:0 0;rotate:0deg}to{translate:0 -8px;rotate:3deg}}
 /* the lock slide must always fit, also with the browser bars */
-.pw-ph .slide.lockslide{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:92px 18px 28px;gap:8px}
+.pw-ph .slide.lockslide{justify-content:flex-start;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:104px 18px 28px;gap:8px}
 .pw-ph .lockslide .cliff{padding:10px 12px}.pw-ph .lockslide .cliff .bl{font-size:34px}
 @media (max-height:780px){.pw-ph .lockslide .dgt{display:none}.pw-ph .lockslide .cliff b{font-size:54px}}
 .pw-ph .on .wd{opacity:0;animation:pwWd .55s cubic-bezier(.23,1,.32,1) forwards;animation-delay:calc(var(--d,0s) + var(--wi) * 55ms)}
@@ -2442,6 +2442,7 @@ canvas.pw-fx{position:absolute;inset:0;z-index:15;pointer-events:none;width:100%
 .pw-ph .row{display:flex;gap:10px;z-index:12}
 @media (max-height:700px){.pw-ph .st.xl{font-size:118px}.pw-ph .st.l{font-size:82px}.pw-ph .st.m{font-size:56px}.pw-ph .slide{gap:9px;padding-top:88px}}
 /* ===== CINEMA: one film look for the whole summary ===== */
+.pw-ph .slide{overflow-x:clip}
 .pw-ph{--cine:#05030c;font-family:"Rubik","Varela Round",system-ui,sans-serif}
 .pw-bg{background:radial-gradient(85% 60% at 50% 32%,color-mix(in srgb,var(--sc2,#7b5cff) 62%,#000) 0%,color-mix(in srgb,var(--sc2,#7b5cff) 20%,#05030c) 52%,#05030c 100%)!important;transition:none}
 .pw-bg::before{opacity:.35}
