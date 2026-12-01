@@ -65,6 +65,25 @@
 .mine-yr{flex:none;display:grid;place-items:center;align-content:center;gap:0;width:58px;border-radius:16px;cursor:pointer;font:inherit;color:#ffd23f;border:2px solid rgba(255,255,255,.16);background:#1b1530;line-height:1.05}
 .mine-yr b{font-weight:900;font-size:.95rem;letter-spacing:-.02em}.mine-yr small{font-size:.7rem;opacity:.8}
 .mine-yr:active{transform:scale(.96)}
+.ld2{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:#fff;overflow:hidden;background:radial-gradient(90% 60% at 50% 40%,#2a1d66 0%,#120b2e 60%,#07041a 100%)}
+.ld2-bg{position:absolute;inset:0;opacity:.5;-webkit-mask-image:linear-gradient(transparent,#000 25%,#000 75%,transparent);mask-image:linear-gradient(transparent,#000 25%,#000 75%,transparent)}
+.ld2-bg i{position:absolute;bottom:-60px;left:var(--x);width:var(--w);max-width:240px;height:34px;border-radius:16px 16px 16px 4px;background:#ffffff14;border:1px solid #ffffff1c;animation:ldUp 6.7s linear var(--dl) infinite}
+.ld2-bg i.me{border-radius:16px 16px 4px 16px;background:#1ed76022;border-color:#1ed76033}
+@keyframes ldUp{from{transform:translateY(0)}to{transform:translateY(-120vh)}}
+.ld2-glow{position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,#7b5cff55,transparent 65%);filter:blur(20px);animation:ldGlow 3s ease-in-out infinite alternate}
+@keyframes ldGlow{to{transform:scale(1.15);opacity:.7}}
+.ld2-ring{position:relative;width:190px;height:190px;display:grid;place-items:center;margin-bottom:10px}
+.ld2-ring i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 55%,#ffd23f 80%,#fff 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));animation:ldSpin 1.1s linear infinite;filter:drop-shadow(0 0 10px #ffd23f88)}
+.ld2-ring b{position:absolute;inset:0;border-radius:50%;border:7px solid #ffffff12}
+.ld2-ring span{display:grid;place-items:center;width:140px;height:140px;border-radius:50%;background:#ffffff0d}
+.ld2-ring span svg,.ld2-ring span .buddy{width:110px;height:auto}
+.ld2-ring.done i{animation:none;background:#1ed760;filter:drop-shadow(0 0 14px #1ed760aa)}
+@keyframes ldSpin{to{transform:rotate(360deg)}}
+.ld2 h3{position:relative;margin:0;font-size:1.65rem;line-height:1.2;color:#fff;font-family:var(--game,inherit)}
+.ld2 p{position:relative;margin:0;font-size:1rem;color:#c9c1ef;min-height:1.4em}
+.ld2-dots{position:relative;display:flex;gap:6px;margin-top:6px}.ld2-dots i{width:7px;height:7px;border-radius:50%;background:#ffd23f;animation:ldDot 1s ease-in-out infinite}.ld2-dots i:nth-child(2){animation-delay:.15s}.ld2-dots i:nth-child(3){animation-delay:.3s}
+@keyframes ldDot{50%{transform:translateY(-6px);opacity:.5}}
+@media (prefers-reduced-motion:reduce){.ld2-bg i,.ld2-glow,.ld2-ring i,.ld2-dots i{animation:none}}
 </style>
 <style>
 /* Layout: a late-night party game show; one giant chat bubble is the stage, names are the buzzers below it */
@@ -974,8 +993,8 @@ body.yt-mini #ytmin { display: none; }
 <main class="wrap" id="app"></main>
 <div class="overlay" id="overlay" hidden></div>
 
-<script src="config.js?v=1796165103"></script>
-<script src="app.js?v=1796165103"></script>
+<script src="config.js?v=1796165622"></script>
+<script src="app.js?v=1796165622"></script>
 <script>
 (() => {
   const C = window.Chat;
@@ -2417,8 +2436,15 @@ ${samples}
   const paint = (ms = 0) => new Promise((r) => requestAnimationFrame(() => setTimeout(r, Math.max(30, ms))));
   function loading(title, sub = "") {
     if (title == null) { if (overlay.dataset.loading) { overlay.hidden = true; overlay.innerHTML = ""; delete overlay.dataset.loading; } return; }
-    if (!overlay.dataset.loading) { overlay.dataset.loading = "1"; overlay.hidden = false; overlay.innerHTML = `<div class="intro loadcard">${buddy("think")}<h3 id="ld-t"></h3><p id="ld-s"></p><div class="timer ld-bar"><i></i></div></div>`; }
-    overlay.querySelector("#ld-t").textContent = title; overlay.querySelector("#ld-s").textContent = sub;
+    if (!overlay.dataset.loading) { overlay.dataset.loading = "1"; overlay.hidden = false;
+      const bub = Array.from({ length: 16 }, (_, i) => `<i class="${i % 2 ? "me" : ""}" style="--w:${30 + ((i * 37) % 45)}%;--dl:${(i * .42).toFixed(2)}s;--x:${i % 2 ? 6 + (i % 5) * 3 : 54 - (i % 4) * 4}%"></i>`).join("");
+      overlay.innerHTML = `<div class="ld2"><div class="ld2-bg" aria-hidden="true">${bub}</div><div class="ld2-glow" aria-hidden="true"></div>
+        <div class="ld2-ring" aria-hidden="true"><i></i><b></b><span>${buddy("think")}</span></div>
+        <h3 id="ld-t" role="status"></h3><p id="ld-s"></p><div class="ld2-dots" aria-hidden="true"><i></i><i></i><i></i></div></div>`; }
+    const lt = overlay.querySelector("#ld-t"), ls = overlay.querySelector("#ld-s");
+    if (lt.textContent !== title) { lt.textContent = title; ls.textContent = sub; anim(lt, [{ opacity: 0, transform: "translateY(10px)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "none" }], { duration: 420, easing: EASE.out });
+      if (/^נמצאו/.test(title)) { const r = overlay.querySelector(".ld2-ring"); r.classList.add("done"); anim(r, [{ transform: "scale(1)" }, { transform: "scale(1.12)" }, { transform: "scale(1)" }], { duration: 500, easing: EASE.out }); } }
+    else ls.textContent = sub;
   }
   // ---------- "my groups": chats saved on this phone only (text in the browser's own storage, never on a server)
   const MY = (() => {
@@ -2471,8 +2497,9 @@ ${samples}
         const text = await MY.load(id), m = MY.list().find((x) => x.id === id);
         if (!text) { loading(null); await MY.remove(id); home("הקבוצה הזאת כבר לא שמורה בטלפון. מעלים אותה שוב, וזהו."); return; }
         NET.bump("my_open"); PREM.setFile(null);
-        S.chatText = text; S.chatName = m ? m.name : ""; S.players = null; S.screen = "setup"; render(); loading(null); MY.touch(id);
-        if (year) { NET.bump("yr_my"); setTimeout(() => { try { PREM.openWrapped(); } catch {} }, 60); }
+        S.chatText = text; S.chatName = m ? m.name : ""; S.players = null; S.screen = "setup"; render(); MY.touch(id);
+        if (year) { NET.bump("yr_my"); try { PREM.openWrapped(); } catch {} }
+        loading(null);
       };
       li.querySelector(".mine-go").onclick = () => open(false);
       { const y = li.querySelector(".mine-yr"); if (y) y.onclick = () => open(true); }
@@ -2603,8 +2630,8 @@ ${samples}
         let people = 0, total = 0; try { const P = parsedFor(text); people = P.stats.people.filter((p) => p.messages >= 3).length; total = P.msgs.length; } catch {}
         if (people >= 2) { loading(`נמצאו ${n(total)} הודעות!`, "מחפש את הרגעים הכי מטורפים בקבוצה"); SFX.pop(); await paint(500); }
         if (people < 2) { loading(null); file.value = ""; home(people === 1 ? "זה נראה כמו צ'אט של שני אנשים. המשחק צריך צ'אט של קבוצה." : `הקובץ "${f.name}" לא נראה כמו צ'אט שיוצא מוואטסאפ. בוחרים את הקובץ שוואטסאפ יצר, בדרך כלל בשם "WhatsApp Chat - שם הקבוצה".`); return; }
-        S.chatText = text; S.chatName = f.name.replace(/\.(zip|txt)$/i, "").replace(/^(whatsapp chat( with|\s*-)?|צ['׳]אט WhatsApp עם)\s*/i, "").trim(); S.players = null; S.screen = "setup"; render(); loading(null); NET.bump("upload"); try { if (sessionStorage.getItem("from_player")) { sessionStorage.removeItem("from_player"); NET.bump("player_hosted"); } } catch {} MY.save(text, S.chatName, people, total);
-          if (S.intent === "year") { S.intent = ""; NET.bump("yr_upload"); setTimeout(() => { try { PREM.openWrapped(); } catch {} }, 60); }
+        S.chatText = text; S.chatName = f.name.replace(/\.(zip|txt)$/i, "").replace(/^(whatsapp chat( with|\s*-)?|צ['׳]אט WhatsApp עם)\s*/i, "").trim(); S.players = null; S.screen = "setup"; render(); if (S.intent !== "year") loading(null); NET.bump("upload"); try { if (sessionStorage.getItem("from_player")) { sessionStorage.removeItem("from_player"); NET.bump("player_hosted"); } } catch {} MY.save(text, S.chatName, people, total);
+          if (S.intent === "year") { S.intent = ""; NET.bump("yr_upload"); try { PREM.openWrapped(); } catch {} loading(null); }
           else setTimeout(() => { try { PREM.scan && PREM.scan(); } catch {} }, 60); }
       catch (e) { loading(null); home(e.message || "לא הצלחתי לקרוא את הקובץ."); }
     };

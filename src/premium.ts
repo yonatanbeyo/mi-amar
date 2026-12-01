@@ -956,7 +956,7 @@ function build() {
       <p class="c1">בובי מציג</p>
       <div class="c-cnt"><b id="pc0">0</b><small>הודעות נסרקו</small></div>
       <div class="c-title" dir="ltr"><small>WhatsApp</small><b>Wrapped</b><em>${D.year}</em><i class="c-sweep"></i></div>
-    </div>`, enter() { sfx("drone"); later(() => count("#pc0", D.total, 1900), 1300); later(() => sfx("rise"), 3000); hit(3700, "boom"); later(() => confetti(40, ["#fff", "#ffd23f"]), 3750); } }); }
+    </div>`, enter() { sfx("drone"); later(() => count("#pc0", D.total, 1600), 1700); later(() => sfx("rise"), 3000); hit(3700, "boom"); later(() => confetti(40, ["#fff", "#ffd23f"]), 3750); } }); }
   S.push({ ...chapter("פרק ראשון", "השנה במספרים", "#ffd23f"), free: 1 });
   S.push({ free: 1, bg: "#3b2a8f", band: "#7b5cff", bt: "58%", dur: 6500, html: `
     <div class="lbl r" style="--d:.1s">${fmt(D.days)} ימים, ${fmt(D.people.length)} אנשים, צ'אט אחד</div>
@@ -2088,15 +2088,15 @@ const WCSS = BUD_CSS + `/* the year summary */
 .pw-ph .cold .lb{position:absolute;inset-inline:0;height:13%;background:#000;z-index:3;transform:scaleY(0);animation:pwLb .9s cubic-bezier(.23,1,.32,1) .1s forwards}
 .pw-ph .cold .lb.t{top:0;transform-origin:top}.pw-ph .cold .lb.b{bottom:0;transform-origin:bottom}
 @keyframes pwLb{to{transform:scaleY(1)}}
-.pw-ph .cold .c1{position:absolute;top:40%;margin:0;font-size:15px;letter-spacing:.5em;font-weight:700;color:#fff;opacity:0;animation:pwC1 1.7s ease .35s forwards}
+.pw-ph .cold .c1{position:absolute;top:40%;margin:0;font-size:15px;letter-spacing:.5em;font-weight:700;color:#fff;opacity:0;animation:pwC1 1.25s ease .3s forwards}
 @keyframes pwC1{0%{opacity:0;letter-spacing:.9em;filter:blur(6px)}35%,70%{opacity:.9;letter-spacing:.5em;filter:none}100%{opacity:0;filter:blur(4px)}}
-.pw-ph .cold .c-feed{position:absolute;inset:0;overflow:hidden;opacity:0;animation:pwFeedIn 2.6s ease 1.2s forwards;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
-.pw-ph .cold .c-feed>div{display:flex;flex-direction:column;gap:9px;align-items:center;padding-top:20%;animation:pwFeed 2.6s linear 1.2s forwards}
+.pw-ph .cold .c-feed{position:absolute;inset:0;overflow:hidden;opacity:0;animation:pwFeedIn 2.2s ease 1.6s forwards;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.pw-ph .cold .c-feed>div{display:flex;flex-direction:column;gap:9px;align-items:center;padding-top:20%;animation:pwFeed 2.2s linear 1.6s forwards}
 .pw-ph .cold .c-feed span{font-size:14px;color:#fff;background:#ffffff14;border-radius:12px;padding:5px 10px;max-width:80%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;filter:blur(.6px)}
 .pw-ph .cold .c-feed b{color:#1ed760;font-weight:700}
 @keyframes pwFeedIn{0%{opacity:0}15%,80%{opacity:.4}100%{opacity:0}}
 @keyframes pwFeed{to{transform:translateY(-55%)}}
-.pw-ph .cold .c-cnt{position:absolute;top:40%;display:grid;justify-items:center;padding:28px 60px;background:radial-gradient(closest-side,#050309 55%,#05030900);opacity:0;animation:pwCnt 2.4s ease 1.2s forwards;z-index:2}
+.pw-ph .cold .c-cnt{position:absolute;top:40%;display:grid;justify-items:center;padding:28px 60px;background:radial-gradient(closest-side,#050309 55%,#05030900);opacity:0;animation:pwCnt 2.05s ease 1.6s forwards;z-index:2}
 .pw-ph .cold .c-cnt b{font-size:64px;font-weight:900;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 30px #ffffff55}
 .pw-ph .cold .c-cnt small{font-size:14px;letter-spacing:.2em;opacity:.7}
 @keyframes pwCnt{0%{opacity:0;transform:scale(.9);filter:none}15%,85%{opacity:1;transform:none;filter:none}100%{opacity:0;transform:scale(1.4);filter:blur(8px)}}
@@ -2162,7 +2162,7 @@ const WCSS = BUD_CSS + `/* the year summary */
 .pw-btn:focus-visible,.pw-ph .pw-opt:focus-visible{outline:3px solid #fff;outline-offset:3px}
 canvas.pw-fx{position:absolute;inset:0;z-index:15;pointer-events:none;width:100%;height:100%}
 .pw-toast{position:absolute;bottom:84px;left:50%;translate:-50% 0;background:#fff;color:var(--pw-ink);padding:10px 16px;border-radius:14px;font-size:14px;font-weight:700;z-index:40;opacity:0;transition:.3s;width:max-content;max-width:88%;text-align:center;border:3px solid var(--pw-ink)}.pw-toast.show{opacity:1;translate:-50% -8px}
-.pw-start{position:absolute;inset:0;z-index:30;background:#3b2a8f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:30px;overflow:hidden}
+.pw-start{position:absolute;inset:0;z-index:30;background:radial-gradient(90% 60% at 50% 40%,#2a1d66 0%,#120b2e 60%,#07041a 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:30px;overflow:hidden}
 .pw-start::before{content:"";position:absolute;inset:-20%;background-image:radial-gradient(circle,#ffffff22 1.6px,transparent 2px);background-size:17px 17px;transform:rotate(-12deg)}
 .pw-start>*{position:relative}
 .pw-ph .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:330px}
