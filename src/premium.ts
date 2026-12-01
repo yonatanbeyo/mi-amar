@@ -909,7 +909,7 @@ export function openWrapped() {
   P.opts?.music?.pause();
   const host = layer("pmw"), sr = host.attachShadow({ mode: "open" });
   W = { D: P.wrapped, host, root: sr as any, cur: -1, t0: 0, paused: false, pausedAt: 0, timers: [] as any[], raf: 0, slides: [] as any[], ac: null as any, fav: null as any };
-  W.root.innerHTML = `<style>${WCSS}</style><div class="pw-ph"><div class="pw-bg"></div><div class="pw-blob a"></div><div class="pw-blob b"></div><div class="pw-shapes"><i class="sh1"></i><i class="sh2"></i><i class="sh3"></i><i class="sh4"></i></div><div class="pw-band"></div><div class="pw-leak"></div><div class="pw-wipe"></div><div class="pw-flash"></div><div class="pw-grain"></div><div class="pw-bars"></div>
+  W.root.innerHTML = `<style>${WCSS}</style><div class="pw-ph"><div class="pw-bg"></div><div class="pw-blob a"></div><div class="pw-blob b"></div><div class="pw-shapes"><i class="sh1"></i><i class="sh2"></i><i class="sh3"></i><i class="sh4"></i></div><div class="pw-dust">${Array.from({ length: 22 }, (_, k) => `<i style="left:${(k * 47) % 100}%;--s:${2 + (k % 4)}px;--t:${7 + (k % 6)}s;--dl:-${(k * 1.3).toFixed(1)}s"></i>`).join("")}</div><div class="pw-band"></div><div class="pw-leak"></div><div class="pw-wipe"></div><div class="pw-flash"></div><div class="pw-grain"></div><div class="pw-bars"></div>
     <div class="pw-hud"><div class="pw-who"><span class="pw-dot">💬</span><span>${esc(P.name || "הקבוצה")} <span class="pw-meta">סיכום ${W.D.year}</span></span></div><div class="pw-row"><button class="pw-ib" id="pw-mute" aria-label="השתקה">🔊</button><button class="pw-ib" id="pw-x" aria-label="סגירה">✕</button></div></div>
     <div class="pw-pill"></div><div class="pw-stage"></div><canvas class="pw-fx"></canvas><div class="pw-toast"></div>
     <div class="pw-start">${budSvg("party", 150)}<div class="pw-wm" dir="ltr"><small>WhatsApp</small><b>Wrapped</b></div><div class="st l w" style="--c:var(--pw-yellow)">${W.D.year}</div><div class="st s">הסיכום של הקבוצה</div>
@@ -1277,15 +1277,16 @@ function go(i: number) {
   W.timers.forEach(clearTimeout); W.timers = [];
   const stage = W.root.querySelector(".pw-stage");
   // fast tapping: anything already leaving goes now, so slides never pile up on each other
-  stage.querySelectorAll(".slide").forEach((old: HTMLElement) => { if (old.classList.contains("leave")) old.remove(); else { old.classList.add("leave"); setTimeout(() => old.remove(), 320); } });
+  const tr = i === 0 || RM() ? 0 : [1, 2, 3][i % 3]; W.tr = tr;
+  stage.querySelectorAll(".slide").forEach((old: HTMLElement) => { if (old.classList.contains("leave")) old.remove(); else { old.classList.remove("t0", "t1", "t2", "t3"); old.classList.add("leave", "t" + tr); setTimeout(() => old.remove(), 520); } });
   W.cur = i; const s = W.slides[i]; if (s.guess) { s.answered = 0; s.dur = 0; }
-  if (i > 0 && !RM()) { const wp = W.root.querySelector(".pw-wipe") as HTMLElement, x = W.tapX ?? 50, y = W.tapY ?? 60;
+  if (tr === 1) { const wp = W.root.querySelector(".pw-wipe") as HTMLElement, x = W.tapX ?? 50, y = W.tapY ?? 60;
     wp.style.background = `radial-gradient(circle at ${x}% ${y}%, ${s.band}, ${s.bg} 70%)`;
     wp.animate([{ clipPath: `circle(0% at ${x}% ${y}%)`, opacity: 1 }, { clipPath: `circle(150% at ${x}% ${y}%)`, opacity: 1, offset: .7 }, { clipPath: `circle(150% at ${x}% ${y}%)`, opacity: 0 }], { duration: 620, easing: "cubic-bezier(.23,1,.32,1)" }); }
   W.root.querySelector(".pw-ph").style.setProperty("--blob", s.band);
   W.root.querySelector(".pw-bg").style.backgroundColor = s.bg; const bd = W.root.querySelector(".pw-band"); bd.style.backgroundColor = s.band; bd.style.top = s.bt;
-  const el = document.createElement("section"); el.className = "slide"; el.innerHTML = s.html; stage.append(el);
-  words(el); scene(i, s);
+  const el = document.createElement("section"); el.className = "slide t" + tr + (s.lock ? " lockslide" : ""); el.innerHTML = s.html; stage.append(el);
+  words(el); scene(i, s); scramble(el);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on")));
   [...W.root.querySelector(".pw-bars").children].forEach((b: any, k) => (b.firstChild.style.width = k < i ? "100%" : "0"));
   W.root.querySelector(".pw-pill").style.opacity = s.cold || s.chapter ? "0" : "1";
@@ -1298,13 +1299,29 @@ const next = () => { if (W && W.cur < W.slides.length - 1) go(W.cur + 1); };
 const prev = () => { if (W) go(Math.max(0, W.cur - 1)); };
 function tick(t: number) { if (!W) return; const s = W.slides[W.cur]; if (s && s.dur && !W.paused) { const k = (t - W.t0) / s.dur; W.root.querySelector(".pw-bars").children[W.cur].firstChild.style.width = Math.min(100, k * 100) + "%"; if (k >= 1) next(); } W.raf = requestAnimationFrame(tick); }
 const later = (fn: () => void, ms: number) => { if (W) W.timers.push(setTimeout(fn, ms)); };
-function count(sel: string, to: number, ms = 1300) { const el = W?.root.querySelector(sel); if (!el) return; const t0 = performance.now(); (function f(t: number) { const k = Math.min(1, (t - t0) / ms), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = v.toLocaleString("he-IL"); if (k < 1 && Math.random() < .3) sfx("tick"); if (k < 1) requestAnimationFrame(f); else { sfx("land"); if (!RM()) el.animate([{ transform: "scale(1)" }, { transform: "scale(1.16)", filter: "drop-shadow(0 0 18px #fff8)" }, { transform: "scale(1)" }], { duration: 380, easing: "cubic-bezier(.2,1.5,.35,1)" }); } })(t0); }
+function count(sel: string, to: number, ms = 1300) { const el = W?.root.querySelector(sel); if (!el) return; const t0 = performance.now(); (function f(t: number) { const k = Math.min(1, (t - t0) / ms), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = v.toLocaleString("he-IL"); if (k < 1 && Math.random() < .3) sfx("tick"); if (k < 1) requestAnimationFrame(f); else { sfx("land"); burst(el as HTMLElement); if (!RM()) el.animate([{ transform: "scale(1)" }, { transform: "scale(1.16)", filter: "drop-shadow(0 0 18px #fff8)" }, { transform: "scale(1)" }], { duration: 380, easing: "cubic-bezier(.2,1.5,.35,1)" }); } })(t0); }
 const RM = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
 /** a hit you feel: the stage shakes and the screen flashes */
 function impact(power = 1) {
   if (!W || RM()) return; const st = W.root.querySelector(".pw-stage") as HTMLElement, fl = W.root.querySelector(".pw-flash") as HTMLElement, a = 9 * power;
   st?.animate([{ transform: "none" }, { transform: `translate(${a}px,${-a * .6}px) rotate(.6deg)` }, { transform: `translate(${-a * .8}px,${a * .5}px) rotate(-.5deg)` }, { transform: `translate(${a * .4}px,0)` }, { transform: "none" }], { duration: 340, easing: "ease-out" });
   fl?.animate([{ opacity: .38 * power }, { opacity: 0 }], { duration: 420, easing: "ease-out" });
+}
+/** big names decode out of random letters, like a film title being revealed */
+function scramble(root: HTMLElement) {
+  if (RM()) return; const A = "אבגדהוזחטיכלמנסעפצקרשת";
+  root.querySelectorAll<HTMLElement>(".st.w").forEach((el) => {
+    if (el.children.length || /^[\d\s,.:%]+$/.test(el.textContent || "")) return;
+    const fin = el.textContent || "", d = parseFloat(el.style.getPropertyValue("--d")) * 1000 || 0, len = 650 + fin.length * 25;
+    later(() => { const t0 = performance.now(); sfx("glitchs"); (function f(t: number) { if (!W || !el.isConnected) return; const k = Math.min(1, (t - t0) / len), n = Math.floor(fin.length * k);
+      el.textContent = fin.slice(0, n) + [...fin.slice(n)].map((c) => (c === " " ? " " : A[Math.floor(Math.random() * A.length)])).join(""); if (k < 1) requestAnimationFrame(f); else el.textContent = fin; })(t0); }, d);
+  });
+}
+/** a number lands: light rays and a shock ring burst behind it */
+function burst(el: HTMLElement) {
+  if (!W || RM()) return; const ph = W.root.querySelector(".pw-ph") as HTMLElement, r = el.getBoundingClientRect(), pr = ph.getBoundingClientRect();
+  const b = document.createElement("div"); b.className = "pw-burst"; b.style.left = r.left - pr.left + r.width / 2 + "px"; b.style.top = r.top - pr.top + r.height / 2 + "px";
+  b.innerHTML = "<i></i><b></b>"; ph.querySelector(".pw-stage")!.prepend(b); setTimeout(() => b.remove(), 1600);
 }
 /** subtitles that arrive word by word, like in a film */
 function words(root: HTMLElement) {
@@ -1387,6 +1404,7 @@ function sfx(k: string) {
   else if (k === "rise") { noise(t, .7, .22, "bandpass", 250, undefined, 5200); osc("sawtooth", 110, t, .7, .05, undefined, 880); }
   else if (k === "land") { osc("sine", 880, t, .18, .16, undefined, 1320); osc("triangle", 1760, t + .05, .25, .08); }
   else if (k === "glitch") { for (let i = 0; i < 5; i++) osc("square", 200 + Math.random() * 1400, t + i * .028, .025, .07); noise(t, .12, .2, "highpass", 2500); osc("sine", 140, t, .16, .35, undefined, 60); }
+  else if (k === "glitchs") { for (let i = 0; i < 9; i++) osc("square", 300 + Math.random() * 2200, t + i * .06, .03, .035); }
   else if (k === "sparkle") [2093, 2637, 3136, 4186].forEach((f, i) => osc("sine", f, t + i * .045, .3, .06));
   else if (k === "ding") { osc("sine", 1318, t, .6, .25); osc("sine", 1976, t + .07, .7, .18); osc("triangle", 659, t, .4, .2); }
   else if (k === "pop") osc("sine", 600, t, .09, .3, undefined, 1300);
@@ -2061,9 +2079,32 @@ const WCSS = BUD_CSS + `/* the year summary */
 .pw-shapes .sh4{width:46vmin;height:46vmin;margin:-23vmin;background-image:radial-gradient(circle,#ffffff38 1.8px,transparent 2.2px);background-size:15px 15px;border-radius:50%;-webkit-mask-image:radial-gradient(circle,#000 40%,transparent 70%);mask-image:radial-gradient(circle,#000 40%,transparent 70%)}
 .pw-leak{position:absolute;inset:-20% -40%;z-index:12;pointer-events:none;opacity:0;mix-blend-mode:screen;filter:blur(30px);background:radial-gradient(40% 60% at 40% 50%,#ff9a3c,transparent 70%),radial-gradient(30% 50% at 60% 40%,#ff3d7f,transparent 70%)}
 .pw-ph .wd{display:inline-block}
+/* three kinds of cut, so the story never repeats one move */
+.pw-ph .slide.on.t2{animation:pwPushIn .6s cubic-bezier(.23,1,.32,1)}
+.pw-ph .slide.on.leave.t2{animation:pwPushOut .45s cubic-bezier(.55,0,.75,.1) forwards}
+.pw-ph .slide.on.t3{animation:pwZoomIn .65s cubic-bezier(.23,1,.32,1)}
+.pw-ph .slide.on.leave.t3{animation:pwZoomOut .45s cubic-bezier(.55,0,.75,.1) forwards}
+@keyframes pwPushIn{from{transform:translateX(-45%) skewX(8deg);filter:blur(12px);opacity:0}to{transform:none;filter:none;opacity:1}}
+@keyframes pwPushOut{to{transform:translateX(55%) skewX(-8deg);filter:blur(12px);opacity:0}}
+@keyframes pwZoomIn{from{transform:scale(.55);filter:blur(14px);opacity:0}to{transform:none;filter:none;opacity:1}}
+@keyframes pwZoomOut{to{transform:scale(1.9);filter:blur(16px);opacity:0}}
+.pw-dust{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.pw-dust i{position:absolute;bottom:-10px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:.5;box-shadow:0 0 8px #fff;animation:pwDust var(--t) linear var(--dl) infinite}
+@keyframes pwDust{0%{transform:translate(0,0);opacity:0}10%{opacity:.6}90%{opacity:.4}100%{transform:translate(30px,-110dvh);opacity:0}}
+.pw-burst{position:absolute;width:0;height:0;z-index:0;pointer-events:none}
+.pw-burst i{position:absolute;left:-210px;top:-210px;width:420px;height:420px;border-radius:50%;background:repeating-conic-gradient(#ffffff40 0 6deg,transparent 6deg 20deg);-webkit-mask-image:radial-gradient(circle,#000 15%,transparent 65%);mask-image:radial-gradient(circle,#000 15%,transparent 65%);animation:pwRays 1.5s ease-out forwards}
+.pw-burst b{position:absolute;left:-60px;top:-60px;width:120px;height:120px;border-radius:50%;border:4px solid #fff;animation:pwRing .8s cubic-bezier(.23,1,.32,1) forwards}
+@keyframes pwRays{0%{opacity:0;transform:scale(.4) rotate(0)}25%{opacity:1}100%{opacity:0;transform:scale(1.2) rotate(40deg)}}
+@keyframes pwRing{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(2.6)}}
+.pw-ph .on .z{animation:pwZoom .8s var(--pw-spring) forwards,pwFloat 2.8s ease-in-out calc(var(--d,0s) + .8s) infinite alternate;animation-delay:var(--d,0s),calc(var(--d,0s) + .8s)}
+@keyframes pwFloat{from{translate:0 0;rotate:0deg}to{translate:0 -8px;rotate:3deg}}
+/* the lock slide must always fit, also with the browser bars */
+.pw-ph .slide.lockslide{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:92px 18px 28px;gap:8px}
+.pw-ph .lockslide .cliff{padding:10px 12px}.pw-ph .lockslide .cliff .bl{font-size:34px}
+@media (max-height:780px){.pw-ph .lockslide .dgt{display:none}.pw-ph .lockslide .cliff b{font-size:54px}}
 .pw-ph .on .wd{opacity:0;animation:pwWd .55s cubic-bezier(.23,1,.32,1) forwards;animation-delay:calc(var(--d,0s) + var(--wi) * 55ms)}
 @keyframes pwWd{from{opacity:0;transform:translateY(.55em) rotate(4deg);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
-@media (prefers-reduced-motion:reduce){.pw-shapes i{transition:none}.pw-ph .on .wd{animation:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.pw-dust i,.pw-burst *{animation:none;display:none}.pw-shapes i{transition:none}.pw-ph .on .wd{animation:none;opacity:1}}
 .pw-flash{position:absolute;inset:0;z-index:15;background:#fff;opacity:0;pointer-events:none}
 .pw-stage{position:absolute;inset:0;transform-origin:50% 55%}
 .pw-ph .slide.on{animation:pwFocus .75s cubic-bezier(.23,1,.32,1)}
