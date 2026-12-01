@@ -957,6 +957,7 @@ function build() {
       <div class="c-cnt"><b id="pc0">0</b><small>הודעות נסרקו</small></div>
       <div class="c-title" dir="ltr"><small>WhatsApp</small><b>Wrapped</b><em>${D.year}</em><i class="c-sweep"></i></div>
     </div>`, enter() { sfx("drone"); later(() => count("#pc0", D.total, 1900), 1300); later(() => sfx("rise"), 3000); hit(3700, "boom"); later(() => confetti(40, ["#fff", "#ffd23f"]), 3750); } }); }
+  S.push({ ...chapter("פרק ראשון", "השנה במספרים", "#ffd23f"), free: 1 });
   S.push({ free: 1, bg: "#3b2a8f", band: "#7b5cff", bt: "58%", dur: 6500, html: `
     <div class="lbl r" style="--d:.1s">${fmt(D.days)} ימים, ${fmt(D.people.length)} אנשים, צ'אט אחד</div>
     <div class="st xl w slap" style="--d:.3s;--c:var(--pw-yellow)">${D.year}</div>
@@ -1245,9 +1246,12 @@ function build() {
     <div class="row r" style="--d:.8s"><button class="pw-btn" id="psave">📲 שמירה לסטורי</button><button class="pw-btn alt" id="pagain">↻ מההתחלה</button></div>
     <p class="small r" style="--d:1s">${P.on ? "נשמר נקי, בלי סימן מים." : "בחינם נשמר עם סימן מים. בפרימיום נקי לגמרי."}</p>`,
     enter() { bump(P.on ? "wrapped_end" : "wrapped_end_free"); hit(100); later(() => { sfx("ding"); confetti(200); }, 500); W.root.querySelector("#psave").onclick = (e: Event) => { e.stopPropagation(); sfx("pop"); saveStory(); }; W.root.querySelector("#pagain").onclick = (e: Event) => { e.stopPropagation(); go(0); }; } });
+  // chapter cards: the story is told like a film in parts
+  { const n = premium.length - 1, at = [0, Math.round(n / 3), Math.round((2 * n) / 3), n], names = [["פרק שני", "הרכילות"], ["פרק שלישי", "הדמויות"], ["פרק רביעי", "הלילות והשתיקות"], ["הגמר", "הפרסים"]];
+    for (let k = at.length - 1; k >= 0; k--) premium.splice(at[k], 0, chapter(names[k][0], names[k][1], ["#ff3d7f", "#ffd23f", "#5fb4ff", "#ffd23f"][k])); }
   W.slides = P.on ? [...S, ...premium] : [...S, ...premium.slice(-1).map((s) => ({ ...s, html: s.html }))];
   // without premium the free story is: 3 free slides, the lock, and the final card with a watermark
-  if (!P.on) { const lockAt = S.findIndex((x: any) => x.trailer || x.lock); if (premium[0] && lockAt > 0) S.splice(lockAt, 0, { ...premium[0], free: 1, taste: 1 }); W.slides = [...S, premium[premium.length - 1]]; }
+  if (!P.on) { const lockAt = S.findIndex((x: any) => x.trailer || x.lock); const tz = premium.find((x: any) => !x.chapter); if (tz && lockAt > 0) S.splice(lockAt, 0, { ...tz, free: 1, taste: 1 }); W.slides = [...S, premium[premium.length - 1]]; }
   W.premium = premium; W.free = S;
   W.root.querySelector(".pw-bars").innerHTML = W.slides.map(() => "<i><b></b></i>").join("");
 }
@@ -1283,9 +1287,10 @@ function go(i: number) {
   const el = document.createElement("section"); el.className = "slide"; el.innerHTML = s.html; stage.append(el);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on")));
   [...W.root.querySelector(".pw-bars").children].forEach((b: any, k) => (b.firstChild.style.width = k < i ? "100%" : "0"));
-  W.root.querySelector(".pw-pill").style.opacity = s.cold ? "0" : "1";
-  W.root.querySelector(".pw-pill").textContent = s.taste ? "⭐ טעימה מהחלק הסגור" : s.trailer ? "🎬 קדימון" : s.free ? `חינם, ${i} מתוך ${W.free.filter((x: any) => x.free && !x.taste && !x.cold).length}` : s.lock ? "🔒 פרימיום" : s.last && !P.on ? "🎁 הסיכום החינמי" : "⭐ פרימיום";
+  W.root.querySelector(".pw-pill").style.opacity = s.cold || s.chapter ? "0" : "1";
+  W.root.querySelector(".pw-pill").textContent = s.taste ? "⭐ טעימה מהחלק הסגור" : s.trailer ? "🎬 קדימון" : s.free ? `חינם, ${W.free.filter((x: any, k: number) => k <= i && x.free && !x.taste && !x.cold && !x.chapter).length} מתוך ${W.free.filter((x: any) => x.free && !x.taste && !x.cold && !x.chapter).length}` : s.lock ? "🔒 פרימיום" : s.last && !P.on ? "🎁 הסיכום החינמי" : "⭐ פרימיום";
   W.energy = Math.min(1, i / 6); if (i > 0) sfx("whoosh");
+  if (!RM()) { const sg = W.root.querySelector(".pw-stage") as HTMLElement; W.push?.cancel(); W.push = sg.animate([{ scale: "1" }, { scale: s.chapter || s.cold ? "1.08" : "1.045" }], { duration: s.dur || 9000, easing: "linear", fill: "forwards" }); }
   s.enter && s.enter(); W.t0 = performance.now(); W.paused = false;
 }
 const next = () => { if (W && W.cur < W.slides.length - 1) go(W.cur + 1); };
@@ -1299,6 +1304,13 @@ function impact(power = 1) {
   if (!W || RM()) return; const st = W.root.querySelector(".pw-stage") as HTMLElement, fl = W.root.querySelector(".pw-flash") as HTMLElement, a = 9 * power;
   st?.animate([{ transform: "none" }, { transform: `translate(${a}px,${-a * .6}px) rotate(.6deg)` }, { transform: `translate(${-a * .8}px,${a * .5}px) rotate(-.5deg)` }, { transform: `translate(${a * .4}px,0)` }, { transform: "none" }], { duration: 340, easing: "ease-out" });
   fl?.animate([{ opacity: .38 * power }, { opacity: 0 }], { duration: 420, easing: "ease-out" });
+}
+/** a black title card between parts of the story */
+function chapter(k: string, t: string, c: string) {
+  return { chapter: 1, bg: "#050309", band: "#050309", bt: "120%", dur: 2700, html: `
+    <div class="chap" style="--cc:${c}"><div class="lb t"></div><div class="lb b"></div>
+      <p class="ch-k">${k}</p><div class="ch-l"></div><h2 class="ch-t">${t}</h2></div>`,
+    enter() { sfx("whoosh"); later(() => sfx("slap"), 650); } };
 }
 /** what is waiting behind the lock, with the names blurred: the trailer */
 function teasers(D: any) {
@@ -2022,6 +2034,21 @@ const WCSS = BUD_CSS + `/* the year summary */
 @keyframes pwBlobA{to{transform:translate(35%,25%) scale(1.25)}}@keyframes pwBlobB{to{transform:translate(-30%,-20%) scale(.85)}}
 .pw-wipe{position:absolute;inset:0;z-index:-1;pointer-events:none;clip-path:circle(0% at 50% 50%)}
 .pw-flash{position:absolute;inset:0;z-index:15;background:#fff;opacity:0;pointer-events:none}
+.pw-stage{position:absolute;inset:0;transform-origin:50% 55%}
+.pw-ph .slide.on{animation:pwFocus .75s cubic-bezier(.23,1,.32,1)}
+.pw-ph .slide.on.leave{animation:pwOut .32s var(--pw-out) forwards}
+@keyframes pwFocus{from{filter:blur(10px) brightness(1.4);transform:scale(1.07)}to{filter:none;transform:none}}
+.pw-ph .slide:has(.chap){padding:0}
+.pw-ph .slide>.chap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#050309;overflow:hidden}
+.pw-ph .chap .lb{position:absolute;inset-inline:0;height:13%;background:#000;transform:scaleY(0);animation:pwLb .7s cubic-bezier(.23,1,.32,1) forwards}
+.pw-ph .chap .lb.t{top:0;transform-origin:top}.pw-ph .chap .lb.b{bottom:0;transform-origin:bottom}
+.pw-ph .chap .ch-k{margin:0;font-size:16px;font-weight:700;letter-spacing:.45em;color:var(--cc);opacity:0;animation:pwChK .8s ease .2s forwards}
+.pw-ph .chap .ch-l{width:0;height:3px;border-radius:3px;background:var(--cc);box-shadow:0 0 18px var(--cc);animation:pwChL .7s cubic-bezier(.23,1,.32,1) .45s forwards}
+.pw-ph .chap .ch-t{margin:0;font-family:Karantina,"Varela Round",sans-serif;font-size:76px;line-height:.95;color:#fff;text-align:center;padding:0 20px;opacity:0;animation:pwChT .9s cubic-bezier(.2,1.3,.35,1) .6s forwards;text-shadow:0 0 40px #ffffff40}
+@keyframes pwChK{from{opacity:0;letter-spacing:1em;filter:blur(5px)}to{opacity:1;letter-spacing:.45em;filter:none}}
+@keyframes pwChL{to{width:120px}}
+@keyframes pwChT{0%{opacity:0;transform:translateY(24px) scale(.92);filter:blur(10px)}100%{opacity:1;transform:none;filter:none}}
+@media (prefers-reduced-motion:reduce){.pw-ph .slide.on{animation:none}.pw-ph .chap *{animation-duration:.01s!important;animation-delay:0s!important}}
 .pw-grain{position:absolute;inset:-50%;z-index:14;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:pwGrain .5s steps(4) infinite}
 .pw-ph::after{content:"";position:absolute;inset:0;z-index:13;pointer-events:none;background:radial-gradient(120% 85% at 50% 45%,transparent 55%,#0008 100%)}
 @keyframes pwGrain{25%{transform:translate(-4%,3%)}50%{transform:translate(3%,-5%)}75%{transform:translate(-2%,-2%)}}

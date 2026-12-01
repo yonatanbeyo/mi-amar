@@ -59,6 +59,9 @@
 .p2-s{font-size:.88rem;line-height:1.4;color:#5d547f;flex:1}
 .p2-tag{margin-top:6px;font-size:.76rem;font-weight:800;border-radius:99px;padding:3px 10px;background:#1b1530;color:#fff}
 .p2-tag.y{background:#ffd23f;color:#1b1530;border:2px solid #1b1530;padding:1px 9px}
+.p2.dark{background:radial-gradient(120% 70% at 100% 0%,#3b2a8f 0%,transparent 60%),#1b1530;color:#fff}
+.p2.dark .p2-ic.ink{background:#ffd23f;color:#1b1530}
+.p2.dark .p2-k{color:#1ed760}.p2.dark .p2-s{color:#c9c1ef}
 .mine-yr{flex:none;display:grid;place-items:center;align-content:center;gap:0;width:58px;border-radius:16px;cursor:pointer;font:inherit;color:#ffd23f;border:2px solid rgba(255,255,255,.16);background:#1b1530;line-height:1.05}
 .mine-yr b{font-weight:900;font-size:.95rem;letter-spacing:-.02em}.mine-yr small{font-size:.7rem;opacity:.8}
 .mine-yr:active{transform:scale(.96)}
@@ -2514,7 +2517,7 @@ ${samples}
           <span class="p2-s">כל אחד מנחש מהטלפון שלו מי כתב כל הודעה</span>
           <span class="p2-tag">חינם</span>
         </button>
-        <button class="p2" id="yr-go" type="button">
+        <button class="p2 dark" id="yr-go" type="button">
           <span class="p2-ic ink" aria-hidden="true">${yearOf()}</span>
           <span class="p2-k" dir="ltr">WhatsApp Wrapped</span>
           <b class="p2-t">סיכום השנה</b>
