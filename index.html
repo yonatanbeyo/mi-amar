@@ -46,6 +46,20 @@
 .yr-hi{animation:yrHi 1.6s ease-out 2}
 @keyframes yrHi{0%{box-shadow:0 0 0 0 #ffd23fcc}100%{box-shadow:0 0 0 18px #ffd23f00}}
 @media (prefers-reduced-motion:reduce){.yr-hi{animation:none}.yr-card{transition:none}}
+.hero2{padding-top:1vh;gap:8px}
+.hero2 h1{font-size:clamp(4.2rem,20vw,8rem)}
+.pick2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
+.p2{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:16px 14px 14px;border-radius:24px;min-height:230px;position:relative;overflow:hidden;text-align:right;transition:transform .15s ease;-webkit-tap-highlight-color:transparent}
+.p2:active{transform:scale(.97)}
+.p2:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.p2-game{background:var(--yellow);color:#1a1433;box-shadow:0 6px 0 #c99a00}
+.p2-year{color:#fff;background:radial-gradient(120% 80% at 0% 0%,#1ed760 0%,transparent 55%),radial-gradient(110% 90% at 100% 100%,#ff3d7f 0%,transparent 60%),linear-gradient(170deg,#3a1d8f,#120a2e);box-shadow:0 6px 0 #0b0620}
+.p2-ic{font-size:2.6rem;line-height:1}
+.p2-y{font-weight:900;font-size:2.5rem;line-height:1;letter-spacing:-.03em;color:#fff;text-shadow:0 3px 0 #0005}
+.p2-t{font-family:var(--display);font-size:1.7rem;line-height:1.05}
+.p2-s{font-size:.9rem;line-height:1.4;opacity:.9;flex:1}
+.p2-tag{align-self:flex-start;font-size:.78rem;font-weight:700;border-radius:99px;padding:3px 10px;background:#1a1433;color:#fff}
+.p2-year .p2-tag{background:#fff;color:#1a1433}
 </style>
 <style>
 /* Layout: a late-night party game show; one giant chat bubble is the stage, names are the buzzers below it */
@@ -955,8 +969,8 @@ body.yt-mini #ytmin { display: none; }
 <main class="wrap" id="app"></main>
 <div class="overlay" id="overlay" hidden></div>
 
-<script src="config.js?v=1796160821"></script>
-<script src="app.js?v=1796160821"></script>
+<script src="config.js?v=1796162293"></script>
+<script src="app.js?v=1796162293"></script>
 <script>
 (() => {
   const C = window.Chat;
@@ -2481,6 +2495,31 @@ ${samples}
     app.innerHTML = `
       <div class="top"><span class="brand">מי אמר<span>?</span></span>${muteBtn()}</div>
       ${PREM.topBarHtml ? PREM.topBarHtml() : ""}
+      ${yearSeason() ? `
+      <section class="hero hero2">
+        <h1 id="title"><span class="t1">מי אמר</span> <span class="q">את זה?</span></h1>
+        <p class="lead">מעלים את הצ'אט של הקבוצה מוואטסאפ, <b>ובוחרים מה עושים איתו:</b></p>
+      </section>
+      <section class="pick2">
+        <button class="p2 p2-game" id="pick" type="button">
+          <span class="p2-ic" aria-hidden="true">🎮</span>
+          <b class="p2-t">משחק</b>
+          <span class="p2-s">כל אחד מנחש מהטלפון שלו מי כתב כל הודעה</span>
+          <span class="p2-tag">חינם</span>
+        </button>
+        <button class="p2 p2-year" id="yr-go" type="button">
+          <span class="p2-y">${yearOf()}</span>
+          <b class="p2-t">סיכום השנה</b>
+          <span class="p2-s">מי הכי חופר, מי ער ב־3 בלילה, ופרסים לכולם</span>
+          <span class="p2-tag">חדש · חלק בחינם</span>
+        </button>
+      </section>
+      <section class="start-box">
+        <p class="start-sub"><b>✓</b> בלי הרשמה · בלי אפליקציה · הצ'אט נשאר רק בטלפון</p>
+        <input type="file" id="file" accept=".zip,.txt,application/zip,text/plain" hidden>
+        ${err ? `<p class="err" role="alert">${esc(err)}</p>` : ""}
+        <button class="link-btn" id="demo">או לנסות את המשחק עם צ'אט לדוגמה ←</button>
+      </section>` : `
       <section class="hero">
         <h1 id="title"><span class="t1">מי אמר</span> <span class="q">את זה?</span></h1>
         <p class="lead">מעלים את הצ'אט של הקבוצה, וכל אחד מנחש מהטלפון שלו <b>מי כתב כל הודעה</b>.</p>
@@ -2497,8 +2536,7 @@ ${samples}
         <input type="file" id="file" accept=".zip,.txt,application/zip,text/plain" hidden>
         ${err ? `<p class="err" role="alert">${esc(err)}</p>` : ""}
         <button class="link-btn" id="demo">או לנסות קודם עם צ'אט לדוגמה ←</button>
-      </section>
-      ${yearCardHtml()}
+      </section>`}
       ${myChatsHtml()}
       <div id="join-slot" style="display:grid;gap:10px"></div>
       <section class="how">
@@ -2535,8 +2573,8 @@ ${samples}
     document.getElementById("pick").onclick = () => { audio(); S.intent = ""; file.click(); };
     { const yg = document.getElementById("yr-go"); if (yg) {
       yg.onclick = () => { audio(); SFX.tap(); S.intent = "year"; NET.bump("yr_click"); file.click(); };
-      // a link from a video (mi-amar.co.il/?year) lands right on the card
-      if (/[?&]year\b/.test(location.search) && !window.__yrLink) { window.__yrLink = 1; NET.bump("yr_link"); const hero = app.querySelector(".hero"); if (hero) hero.after(yg); yg.classList.add("yr-hi"); }
+      // a link from a video (mi-amar.co.il/?year) lights up the summary choice
+      if (/[?&]year\b/.test(location.search) && !window.__yrLink) { window.__yrLink = 1; NET.bump("yr_link"); yg.classList.add("yr-hi"); }
     } }
     { const tb = document.getElementById("pmx-top"); if (tb) tb.onclick = () => { SFX.tap(); try { NET.bump("pm_topbar"); } catch {} PREM.pass ? PREM.pass("top") : document.getElementById("pmx-show")?.scrollIntoView({ behavior: "smooth", block: "start" }); }; }
     app.querySelectorAll("#pmx-pass, #pmx-card").forEach((pp) => (pp.onclick = () => { SFX.tap(); PREM.pass("home"); }));
