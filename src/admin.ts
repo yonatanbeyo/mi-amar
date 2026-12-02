@@ -69,6 +69,32 @@ async function backfill() {
   try { if ((await get(ref(db, "stats/total/pm_approved"))).exists()) return; } catch { return; }
   for (const [, v] of rows.filter(([, v]) => v.s === "ok")) await countSale(v.a || v.t);
 }
+// ---------------------------------------------------------------- gift codes
+// A code is 8 digits with a number of uses. The site opens the premium for a group when someone types it.
+let gifts: [string, any][] = [], giftOff: null | (() => void) = null;
+function drawGifts() {
+  const list = gifts.sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
+  const used = list.reduce((a, [, v]) => a + Object.keys(v.used || {}).length, 0);
+  $("#gsum").textContent = list.length ? `${list.length} קודים · ${used} קבוצות נפתחו בקוד` : "";
+  $("#glist").innerHTML = list.length ? list.map(([code, v]) => { const n = Object.keys(v.used || {}).length, left = Number(v.left) || 0, all = Number(v.n) || n + left;
+    return `<div class="row g ${left ? "" : "done"}"><div class="main"><b class="code" dir="ltr">${esc(code.slice(0, 4))} ${esc(code.slice(4))}</b>
+      <span class="amt">${left ? `נשארו ${left} מתוך ${all}` : `נוצל עד הסוף (${n})`}</span>${v.note ? `<span class="dim">${esc(v.note)}</span>` : ""}<span class="dim small">נוצר ${when(v.t)}${n ? ` · נפתח ל־${n} קבוצות` : ""}</span></div>
+      <div class="acts"><button class="ghost" data-gc="${esc(code)}">העתקה</button>${left ? `<button class="no" data-gx="${esc(code)}">ביטול</button>` : ""}<button class="del" data-gd="${esc(code)}" aria-label="מחיקה">🗑</button></div></div>`; }).join("")
+    : `<p class="empty">עוד אין קודים. יוצרים אחד למעלה.</p>`;
+  document.querySelectorAll<HTMLButtonElement>("[data-gc]").forEach((b) => (b.onclick = () => { navigator.clipboard?.writeText(b.dataset.gc!).then(() => toast("הקוד הועתק ✓"), () => toast(b.dataset.gc!)); }));
+  document.querySelectorAll<HTMLButtonElement>("[data-gx]").forEach((b) => (b.onclick = () => { if (confirmIn(b, "לבטל?")) update(ref(db), { [`gifts/${b.dataset.gx}/left`]: 0 }).then(() => toast("הקוד בוטל. קבוצות שכבר נפתחו נשארות פתוחות.")).catch(fail); }));
+  document.querySelectorAll<HTMLButtonElement>("[data-gd]").forEach((b) => (b.onclick = () => { if (confirmIn(b, "למחוק?")) update(ref(db), { [`gifts/${b.dataset.gd}`]: null }).catch(fail); }));
+}
+async function newGift() {
+  const n = Math.max(1, Math.min(500, Number(($("#gn") as HTMLSelectElement).value) || 1)), note = ($("#gnote") as HTMLInputElement).value.trim().slice(0, 60);
+  let code = ""; for (let i = 0; i < 8; i++) { code = String(Math.floor(1e7 + Math.random() * 9e7)); if (!gifts.some(([c]) => c === code)) break; }
+  try { await update(ref(db), { [`gifts/${code}`]: { left: n, n, note, t: serverTimestamp() } }); ($("#gnote") as HTMLInputElement).value = "";
+    $("#gnew").innerHTML = `<span>הקוד החדש:</span><b class="code" dir="ltr">${code.slice(0, 4)} ${code.slice(4)}</b><button class="ghost" id="gcopy">העתקה</button>`; $("#gnew").hidden = false;
+    $("#gcopy").onclick = () => navigator.clipboard?.writeText(code).then(() => toast("הקוד הועתק ✓"), () => toast(code)); }
+  catch (e) { fail(e); }
+}
+$("#gmake").onclick = newGift;
+
 function fail(e: any) { toast("משהו נכשל: " + (e && e.code ? e.code : "בודקים את החוקים בפיירבייס")); }
 function toast(t: string) { const d = $("#toast"); d.textContent = t; d.classList.add("show"); setTimeout(() => d.classList.remove("show"), 3500); }
 
@@ -79,6 +105,7 @@ document.querySelectorAll<HTMLButtonElement>("#tabs button").forEach((b) => (b.o
 getRedirectResult(auth).catch(() => {});
 onAuthStateChanged(auth, (u) => {
   if (off) { off(); off = null; }
+  if (giftOff) { giftOff(); giftOff = null; }
   const me = u && !u.isAnonymous ? (u.email || "").toLowerCase() : "";
   $("#out").hidden = !me; $("#who").textContent = "";
   $("#gate").hidden = false; $("#panel").hidden = true;
@@ -91,6 +118,7 @@ onAuthStateChanged(auth, (u) => {
     const fresh = waitNow.filter((c) => !seenWait.has(c));
     if (!first && fresh.length) { ding(); try { if ("Notification" in window && Notification.permission === "granted") new Notification("תשלום חדש מחכה לאישור", { body: `קוד ${fresh[0]}` }); } catch {} }
     seenWait = new Set(waitNow); first = false; draw(); backfill();
+    if (!giftOff) giftOff = onValue(ref(db, "gifts"), (g) => { gifts = Object.entries(g.val() || {}); drawGifts(); }, () => { $("#glist").innerHTML = `<p class="empty">כדי שקודי המתנה יעבדו, צריך להדביק בפיירבייס את החוקים החדשים.</p>`; });
   }, () => { $("#gate").hidden = false; $("#panel").hidden = true; $("#who").textContent = `מחובר כ־${me}. ללוח הזה נכנסים רק עם החשבון של בעל האתר.`; });
 });
 setInterval(() => { if (rows.length) draw(); }, 60000);

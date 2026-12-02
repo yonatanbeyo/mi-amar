@@ -9,7 +9,8 @@ import { gsap } from "gsap";
 import { SplitText } from "gsap/SplitText";
 import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
 gsap.registerPlugin(SplitText, ScrambleTextPlugin);
-import { getDatabase, ref, set, onValue, serverTimestamp, get } from "firebase/database";
+import { getDatabase, ref, set, onValue, serverTimestamp, get, update } from "firebase/database";
+import { getAuth, signInAnonymously } from "firebase/auth";
 import type { Message } from "./lib/parser";
 
 // launch price until the end of 2026, then the regular price (shown honestly, with the real date)
@@ -145,7 +146,7 @@ function watchUnlock() {
     P.unwatch = onValue(ref(d, `unlocks/${k}`), (s) => {
       if (!s.exists() || P.key !== k) return;
       const list = store.get("pm_on", []) as string[]; if (!list.includes(k)) { list.push(k); store.set("pm_on", list.slice(-30)); }
-      if (!P.on) { P.on = true; const mine = !!buyRoot || (store.get("pm_sent", []) as string[]).includes(k); if (mine) bump("pm_unlocked");
+      if (!P.on) { P.on = true; const mine = !!buyRoot || P.gift || (store.get("pm_sent", []) as string[]).includes(k); if (P.gift) bump("pm_gift"); else if (mine) bump("pm_unlocked"); P.gift = false;
         if (mine) notifyOpen();
         if (buyRoot) closeBuy(true); else ceremony(inGame(), mine ? "paid" : "group"); emit("unlock"); }
     }, () => {});
@@ -543,6 +544,7 @@ function drawBuy() {
       <p class="pmb-howto">בביט: <b>לחיצה ארוכה</b> על השדה <b>"סיבה"</b> ← <b>"הדבקה"</b>. בלי הקוד אני לא יודע שזה אתם.</p>
       <a class="pmb-bit" href="${BIT_URL}" target="_blank" rel="noopener" id="pm-bit" role="button"><span class="pmb-bit-ic">${BIT_IC}</span><span class="pmb-bit-t"><b>לתשלום בביט</b><small>הקוד יועתק לבד</small></span><span class="pmb-bit-arr" aria-hidden="true">←</span></a>
       <button class="pmb-ask" id="pm-ask" type="button"><span class="pmb-ask-ic" aria-hidden="true">💬</span><span class="pmb-ask-t"><b>אין לכם ביט?</b><small>שולחים לחבר או להורה שישלם במקומכם</small></span><span aria-hidden="true">←</span></button>
+      <button type="button" class="pmb-gift" id="pm-gift">🎁 יש לי קוד מתנה</button>
       <details class="pmb-more" ${matchMedia("(hover: hover) and (pointer: fine)").matches ? "open" : ""}><summary>${matchMedia("(hover: hover) and (pointer: fine)").matches ? "📱 על מחשב? סורקים עם הטלפון ומשלמים בביט" : "משלמים מטלפון אחר? סורקים את הקוד"}</summary><div class="pm-qr">${P.opts?.qr(BIT_URL) || ""}</div><p class="pm-dim">או מעבירים בביט למספר <b dir="ltr">${BIT_NUM}</b></p></details>
     </section>
     <section class="pmb-step" data-s="3">
@@ -608,6 +610,7 @@ function drawBuy() {
   };
   // no Bit? send a ready message (with the code) to someone who has it, and they pay instead
   root.querySelector<HTMLButtonElement>("#pm-ask")!.onclick = () => { askedOrPaid(); shareAsk("sheet"); };
+  { const g = root.querySelector<HTMLButtonElement>("#pm-gift"); if (g) g.onclick = () => giftPrompt("sheet"); }
   root.querySelector<HTMLButtonElement>("#pm-copy")!.onclick = async (e) => { bump("pm_copy"); const b = e.currentTarget as HTMLButtonElement, ok = await copy(); b.classList.toggle("ok", ok); b.querySelector("span")!.textContent = ok ? "הועתק ✓" : code; if (ok) { goStep(2); try { navigator.vibrate && navigator.vibrate(12); } catch {} } };
   const chk = root.querySelector<HTMLInputElement>("#pm-ok")!, paid = root.querySelector<HTMLButtonElement>("#pm-paid")!;
   chk.onchange = () => { paid.disabled = !chk.checked; paid.classList.toggle("ready", chk.checked); if (chk.checked) { goStep(3); try { navigator.vibrate && navigator.vibrate(10); } catch {} } };
@@ -635,6 +638,65 @@ function notifyOwner(code: string) {
     body: JSON.stringify({ access_key: MAIL_KEY, subject: `💰 תשלום חדש מחכה לאישור: ${code}`, from_name: "מי אמר את זה?",
       message: `מישהו לחץ "שילמתי" בשעה ${hhmm}.\n\nהקוד: ${code}\nהסכום: ${PRICE} ₪\n\nמה עושים: פותחים את ביט, מחפשים העברה של ${PRICE} ₪ עם הקוד ${code} בהערה, ואז מאשרים בלוח הניהול:\nhttps://mi-amar.co.il/admin.html` }) }).catch(() => {});
 }
+// ---------------------------------------------------------------- gift codes
+// The owner makes codes in the admin panel (gifts/<8 digits> with uses left). Typing one here opens the
+// premium for this chat right away: one database write unlocks the group, takes one use and records it.
+// The database rules make sure a use is really taken; a code with no uses left opens nothing.
+let giftRoot: HTMLElement | null = null;
+export function giftPrompt(from = "") {
+  if (giftRoot) return; bump("gift_open"); if (from) bump("gift_from_" + from);
+  const host = document.createElement("div"); host.className = "pmg"; host.style.cssText = "position:fixed;inset:0;z-index:2147483600";
+  const sr = host.attachShadow({ mode: "open" }); giftRoot = host; document.body.append(host);
+  sr.innerHTML = `<style>
+    *{box-sizing:border-box;margin:0;font-family:"Rubik","Varela Round",system-ui,sans-serif}
+    .bg{position:absolute;inset:0;background:#07041acc;display:grid;place-items:center;padding:18px;animation:f .25s ease-out}
+    .card{width:min(380px,100%);background:linear-gradient(170deg,#2a1d66,#140d33);color:#fff;border:1px solid #ffffff2e;border-radius:26px;padding:26px 20px 20px;text-align:center;box-shadow:0 30px 80px #000a;display:grid;gap:12px;animation:u .4s cubic-bezier(.23,1,.32,1)}
+    .ic{font-size:52px;line-height:1}
+    h3{font-size:1.5rem;font-weight:800}
+    p{color:#c9c1ef;font-size:.95rem;line-height:1.45}
+    input{width:100%;font-size:2rem;font-weight:800;letter-spacing:.35em;text-align:center;direction:ltr;padding:12px 8px;border-radius:16px;border:2px solid #ffffff30;background:#ffffff10;color:#fff;outline:none}
+    input:focus{border-color:#ffd23f}
+    input.bad{border-color:#ff3d5a;animation:sh .35s}
+    .go{font-size:1.1rem;font-weight:800;border:0;border-radius:99px;padding:14px;background:linear-gradient(180deg,#ffe066,#ffc400);color:#1a1033;cursor:pointer}
+    .go:disabled{opacity:.6}
+    .x{background:none;border:0;color:#c9c1ef;font-size:.95rem;cursor:pointer;padding:6px}
+    .msg{min-height:1.3em;font-size:.92rem;font-weight:700}
+    .msg.bad{color:#ff8aa0}.msg.ok{color:#1ed760}
+    @keyframes f{from{opacity:0}}@keyframes u{from{transform:translateY(24px) scale(.96);opacity:0}}
+    @keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  </style>
+  <div class="bg"><form class="card" role="dialog" aria-modal="true" aria-labelledby="gt">
+    <div class="ic" aria-hidden="true">🎁</div>
+    <h3 id="gt">קוד מתנה</h3>
+    <p>מקלידים את 8 הספרות שקיבלתם, והפרימיום נפתח לכל הקבוצה.</p>
+    <input id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="11" placeholder="••••••••" aria-label="קוד מתנה">
+    <div class="msg" id="m" role="status"></div>
+    <button class="go" id="go" type="submit">לפתוח את הפרימיום</button>
+    <button class="x" id="x" type="button">ביטול</button>
+  </form></div>`;
+  const inp = sr.getElementById("c") as HTMLInputElement, msg = sr.getElementById("m")!, go = sr.getElementById("go") as HTMLButtonElement;
+  const close = () => { host.remove(); giftRoot = null; };
+  sr.getElementById("x")!.onclick = close;
+  sr.querySelector(".bg")!.addEventListener("click", (e) => { if (e.target === e.currentTarget) close(); });
+  setTimeout(() => inp.focus(), 250);
+  const say = (t: string, kind = "") => { msg.textContent = t; msg.className = "msg " + kind; if (kind === "bad") { inp.classList.remove("bad"); void inp.offsetWidth; inp.classList.add("bad"); } };
+  (sr.querySelector("form") as HTMLFormElement).onsubmit = async (e) => {
+    e.preventDefault(); const code = inp.value.replace(/\D/g, "");
+    if (code.length !== 8) return say("הקוד הוא 8 ספרות", "bad");
+    const k = P.key, d = db(); if (!k || !d) return say("צריך קודם להעלות את הצ'אט של הקבוצה", "bad");
+    go.disabled = true; say("בודק…");
+    try {
+      try { const a = getAuth(getApp()); if (!a.currentUser) await signInAnonymously(a); } catch {}
+      if ((await get(ref(d, `unlocks/${k}`))).exists() || P.on) { say("הפרימיום כבר פתוח לקבוצה הזאת 🎉", "ok"); setTimeout(close, 1400); return; }
+      const g = await get(ref(d, `gifts/${code}`)), left = g.exists() ? Number(g.val().left) || 0 : 0;
+      if (!g.exists() || left <= 0) { bump("gift_bad"); go.disabled = false; return say(g.exists() ? "הקוד הזה כבר נוצל עד הסוף" : "הקוד לא נכון. בודקים את הספרות?", "bad"); }
+      P.gift = true;
+      await update(ref(d), { [`unlocks/${k}`]: { code: "gift", gift: code, t: serverTimestamp() }, [`gifts/${code}/left`]: left - 1, [`gifts/${code}/used/${k}`]: serverTimestamp() });
+      say("נפתח! 🎉", "ok"); setTimeout(close, 700);
+    } catch { P.gift = false; bump("gift_fail"); go.disabled = false; say("משהו השתבש. נסו שוב בעוד רגע", "bad"); }
+  };
+}
+
 /** Shabbat (Friday 15:00 to Saturday 19:00, Israel time): approvals can take longer */
 export function shabbat(t = Date.now()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Jerusalem", weekday: "short", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date(t)).map((x) => [x.type, x.value]));
@@ -1025,8 +1087,9 @@ function build() {
     ${(() => { const h = perHead(); return h ? `<p class="lead r" style="--d:1.02s;color:var(--pw-yellow)">רק ${h.e} ₪ לכל אחד מה־${h.people}. ${esc(h.thing)} 🍬</p>` : ""; })()}
     <p class="small r" style="--d:1.05s">אחד משלם, וכל הקבוצה מקבלת הכל. לתמיד.</p>
     <button class="pw-btn r" style="--d:1.2s" id="punlock">לפתוח לכולם 🔓</button>
-    <button class="pw-ask r" style="--d:1.3s" id="pask">💬 שולחים למי שיש לו ביט</button>`,
-    enter() { bump("wrapped_lock"); later(() => sfx("lock"), 900); if (cliff) { later(() => { sfx("roll"); count("#pcl", cliff.n, 1500); }, 500); hit(2000, "boom"); } W.root.querySelector("#punlock").onclick = (e: Event) => { e.stopPropagation(); bump("wr_buy_click"); buy("wrapped"); }; W.root.querySelector("#pask").onclick = (e: Event) => { e.stopPropagation(); bump("wr_ask"); shareAsk("wrapped", "group"); }; } });
+    <button class="pw-ask r" style="--d:1.3s" id="pask">💬 שולחים למי שיש לו ביט</button>
+    <button class="pw-gift r" style="--d:1.45s" id="pgift">🎁 יש לי קוד מתנה</button>`,
+    enter() { bump("wrapped_lock"); later(() => sfx("lock"), 900); if (cliff) { later(() => { sfx("roll"); count("#pcl", cliff.n, 1500); }, 500); hit(2000, "boom"); } W.root.querySelector("#punlock").onclick = (e: Event) => { e.stopPropagation(); bump("wr_buy_click"); buy("wrapped"); }; W.root.querySelector("#pask").onclick = (e: Event) => { e.stopPropagation(); bump("wr_ask"); shareAsk("wrapped", "group"); }; W.root.querySelector("#pgift").onclick = (e: Event) => { e.stopPropagation(); giftPrompt("wrapped"); }; } });
   const premium: any[] = [];
   { const d = D.day, mx = Math.max(...d.month, 1);
     premium.push({ bg: "#232a6e", band: "#3f3bd6", bt: "55%", dur: 8000, html: `
@@ -2381,6 +2444,7 @@ canvas.pw-fx{position:absolute;inset:0;z-index:15;pointer-events:none;width:100%
 .pw-ph .peek{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;width:100%;max-width:330px}
 .pw-ph .peek div{aspect-ratio:9/12;border-radius:12px;border:3px solid var(--pw-ink);display:grid;place-items:center;font-size:28px;filter:blur(2.5px) saturate(1.3)}
 .pw-ph .cliff{position:relative;width:100%;max-width:320px;box-sizing:border-box;background:#c81e5a;border:3.5px solid var(--pw-ink);border-radius:22px;padding:16px 14px 14px;display:grid;gap:4px;justify-items:center;box-shadow:0 7px 0 var(--pw-ink);transform:rotate(-1.5deg)}
+.pw-ph .pw-gift{font:inherit;font-weight:600;font-size:13px;color:#c9c1ef;background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px}
 .pw-ph .pw-ask{font:inherit;font-weight:700;font-size:14px;color:#fff;background:#ffffff1f;border:2px solid #ffffff55;border-radius:14px;padding:9px 14px;cursor:pointer;margin-top:2px}
 .pw-ph .dgt small{font-size:12px;opacity:.85}
 .pw-ph .dgt{font-size:15px;font-weight:700;background:#ffffff14;border:1.5px solid #ffffff30;border-radius:14px;padding:8px 12px}.pw-ph .dgt .bl{display:inline-block;filter:blur(6px);color:var(--pw-yellow);user-select:none;-webkit-user-select:none}
@@ -2614,6 +2678,7 @@ function css() {
 .pmb-go-field small{font-weight:700;color:#00849a}.pmb-go-v{font-weight:700;letter-spacing:1px}.pmb-go-field em{margin-inline-start:auto;font-style:normal;font-size:.75rem;font-weight:700;color:#00849a}
 .pmb-go-c .pmb-bit{width:100%}
 @media (prefers-reduced-motion:reduce){.dm-chip,.dm-copied,.dm-arrow,.dm-field,.dm-caret,.dm-paste,.dm-finger,.pmb-go-field{animation:none}.dm-val,.dm-ok{animation:none;opacity:1;transform:none}.dm-finger{display:none}}
+.pmb-gift{all:unset;cursor:pointer;display:block;margin:10px auto 0;padding:6px 10px;font-weight:700;font-size:.92rem;color:#7b5cff;text-decoration:underline;text-underline-offset:3px}
 .pmb-ask{display:flex;align-items:center;gap:10px;width:100%;font-family:inherit;text-align:right;color:#1d1636;background:#f3efff;border:2.5px dashed #7b5cff;border-radius:16px;padding:10px 12px;cursor:pointer;transition:transform .12s ease-out,background-color .2s}
 .pmb-ask:active{transform:scale(.98)}
 .pmb-ask-ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#25d366;font-size:1.05rem;border:2px solid #1d1636}

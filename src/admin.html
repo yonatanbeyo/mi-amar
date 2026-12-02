@@ -46,6 +46,15 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #5fb4
 #price b{color:#ffd23f}
 #price.bf{background:#0b0b0f;border-color:#ffd23f}
 .empty{text-align:center;color:#b4a9d6;padding:30px}
+.gifts{margin-top:22px;display:grid;gap:10px;background:#1f1745;border:2px solid #3a2f66;border-radius:18px;padding:14px}
+.gifts h2{font-family:Karantina,sans-serif;font-size:2.2rem;line-height:1;color:#ffd23f}
+.gform{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.gform label{display:grid;gap:4px;font-size:.82rem;color:#b4a9d6}.gform .grow{flex:1;min-width:160px}
+.gform select,.gform input{font:inherit;font-size:1rem;padding:10px;border-radius:12px;border:2px solid #3a2f66;background:#2a1f55;color:#fff}
+.gnew{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#3fe0b022;border:2px solid #3fe0b0;border-radius:14px;padding:10px 12px}
+.gnew .code{color:#3fe0b0}
+#glist{display:grid;gap:8px}
+.row.g{border-color:#7b5cff}.row.g.done{opacity:.55}
 .foot{margin-top:16px;color:#b4a9d6;font-size:.85rem;line-height:1.6}
 #toast{position:fixed;bottom:20px;left:50%;translate:-50% 20px;background:#fff3d1;color:#1d1636;padding:10px 16px;border-radius:14px;font-weight:700;opacity:0;transition:.3s;max-width:90vw;text-align:center}
 #toast.show{opacity:1;translate:-50% 0}
@@ -65,10 +74,22 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #5fb4
   <div id="rec" hidden></div>
   <div id="tabs"><button data-f="wait">מחכים</button><button data-f="ok">אושרו</button><button data-f="rec">בלי קבלה</button><button data-f="no">נדחו</button><button data-f="all">הכל</button></div>
   <div id="list"></div>
+  <section class="gifts">
+    <h2>🎁 קודי מתנה</h2>
+    <p class="dim">קוד של 8 ספרות שפותח את הפרימיום לקבוצה בלי תשלום. מקלידים אותו באתר בקישור "יש לי קוד מתנה" (בחלון התשלום ובשקופית המחיר בסיכום). כל קבוצה שנפתחת לוקחת שימוש אחד.</p>
+    <div class="gform">
+      <label>כמה שימושים<select id="gn"><option value="1">1</option><option value="5">5</option><option value="10">10</option><option value="50">50</option><option value="200">200</option></select></label>
+      <label class="grow">על מה הקוד (רק בשבילך)<input id="gnote" maxlength="60" placeholder="למשל: הגרלה בטיקטוק, סרטונים"></label>
+      <button id="gmake" type="button">קוד חדש</button>
+    </div>
+    <div id="gnew" class="gnew" hidden></div>
+    <p class="dim small" id="gsum"></p>
+    <div id="glist"></div>
+  </section>
   <p class="foot">איך מאשרים: פותחים את ביט, מוצאים העברה בסכום שכתוב למעלה ובשורה של הקוד, עם הקוד בשדה הסיבה, ולוחצים "אשר". הפרימיום נפתח מיד לכל מי שמשחק עם הצ'אט הזה, גם באמצע משחק. אחר כך מוציאים קבלה במורנינג ומסמנים "הוצאתי קבלה".<br><button class="ghost" id="notif" style="margin-top:8px">להפעיל התראה על תשלום חדש</button></p>
 </section>
 <div id="toast" role="status"></div>
-<script src="config.js?v=6"></script>
-<script src="admin.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script src="admin.js?v=7"></script>
 </body>
 </html>
