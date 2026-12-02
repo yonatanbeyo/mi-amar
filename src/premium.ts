@@ -909,7 +909,7 @@ export function autoWrapped() {
 }
 export function openWrapped() {
   if (!hasWrapped()) { P.opts?.toast?.("צריך צ'אט ארוך יותר בשביל סיכום"); return; }
-  try { P.opts?.net?.bump("wrapped_open"); } catch {}
+  try { P.opts?.net?.bump("wrapped_open"); } catch {} bump("wr_open");
   P.opts?.music?.pause();
   const host = layer("pmw"), sr = host.attachShadow({ mode: "open" });
   W = { D: P.wrapped, host, root: sr as any, cur: -1, t0: 0, paused: false, pausedAt: 0, timers: [] as any[], raf: 0, slides: [] as any[], ac: null as any, fav: null as any };
@@ -922,9 +922,10 @@ export function openWrapped() {
   favSticker();
   build();
   const ph = W.root.querySelector(".pw-ph");
-  W.root.querySelector("#pw-x").onclick = (e: Event) => { e.stopPropagation(); closeWrapped(); };
-  W.root.querySelector("#pw-mute").onclick = (e: any) => { e.stopPropagation(); W.muted = !W.muted; e.currentTarget.textContent = W.muted ? "🔇" : "🔊"; if (W.master) W.master.gain.value = W.muted ? 0 : .9; };
-  W.root.querySelector("#pw-go").onclick = () => { try { initAudio(); } catch {} sfx("slap"); const st = W.root.querySelector(".pw-start"); st.style.transition = ".45s"; st.style.opacity = 0; st.style.transform = "scale(1.08)"; setTimeout(() => st.remove(), 450); go(0); W.raf = requestAnimationFrame(tick); };
+  W.opened = performance.now();
+  W.root.querySelector("#pw-x").onclick = (e: Event) => { e.stopPropagation(); const s = W.slides[W.cur]; bump("wr_close"); bump("wr_close_" + (s ? s.k || (s.chapter ? "ch" : "p") : "start")); closeWrapped(); };
+  W.root.querySelector("#pw-mute").onclick = (e: any) => { e.stopPropagation(); W.muted = !W.muted; e.currentTarget.textContent = W.muted ? "🔇" : "🔊"; if (W.master) W.master.gain.value = W.muted ? 0 : .9; if (W.muted) bump("wr_mute"); };
+  W.root.querySelector("#pw-go").onclick = () => { bump("wr_go"); try { initAudio(); } catch {} sfx("slap"); const st = W.root.querySelector(".pw-start"); st.style.transition = ".45s"; st.style.opacity = 0; st.style.transform = "scale(1.08)"; setTimeout(() => st.remove(), 450); go(0); W.raf = requestAnimationFrame(tick); };
   let downAt = 0;
   ph.addEventListener("pointerdown", (e: PointerEvent) => { if ((e.target as HTMLElement).closest("button,a,.pw-start")) return; downAt = W.pausedAt = performance.now(); W.paused = true; W.tl?.pause(); W.push?.pause(); });
   ph.addEventListener("pointerup", (e: PointerEvent) => { const r = ph.getBoundingClientRect(); W.tapX = Math.round(((e.clientX - r.left) / r.width) * 100); W.tapY = Math.round(((e.clientY - r.top) / r.height) * 100); if (!W.paused) return; const held = performance.now() - downAt; W.t0 += performance.now() - W.pausedAt; W.paused = false; W.tl?.resume(); W.push?.resume(); if (held < 260 && !(e.target as HTMLElement).closest("button,a")) { const r = ph.getBoundingClientRect(); (e.clientX - r.left) < r.width * .62 ? next() : prev(); } });
@@ -934,7 +935,8 @@ export function openWrapped() {
   const fx = W.root.querySelector(".pw-fx"), fit = () => { const r = ph.getBoundingClientRect(); fx.width = r.width * devicePixelRatio; fx.height = r.height * devicePixelRatio; }; fit(); W.fit = fit; addEventListener("resize", fit);
 }
 function closeWrapped() {
-  if (!W) return; W.tl?.kill(); W.timers.forEach(clearTimeout); cancelAnimationFrame(W.raf); clearInterval(W.music); try { W.ac && W.ac.close(); } catch {}
+  if (!W) return; if (W.opened) { const sec = (performance.now() - W.opened) / 1000; bump(sec < 15 ? "wr_t15" : sec < 45 ? "wr_t45" : sec < 90 ? "wr_t90" : "wr_t90p"); }
+  W.tl?.kill(); W.timers.forEach(clearTimeout); cancelAnimationFrame(W.raf); clearInterval(W.music); try { W.ac && W.ac.close(); } catch {}
   removeEventListener("keydown", W.key); removeEventListener("resize", W.fit); W.host.remove(); W = null; P.opts?.music?.resume();
 }
 async function favSticker() {
@@ -954,22 +956,22 @@ function build() {
   // the cold open: a few seconds that feel like the start of a film
   { const pool = P.msgs.filter((m: any) => m.text && !m.media && m.text.length >= 6 && m.text.length <= 42), feed: string[] = [];
     for (let i = 0; i < 26 && pool.length; i++) { const m: any = pool[Math.floor(Math.random() * pool.length)]; feed.push(`<span><b>${nm(m.author)}</b> ${esc(m.text)}</span>`); }
-    S.push({ free: 1, cold: 1, bg: "#050309", band: "#050309", bt: "120%", dur: 6400, html: `
+    S.push({ k: "cold", free: 1, cold: 1, bg: "#050309", band: "#050309", bt: "120%", dur: 6400, html: `
     <div class="cold"><div class="lb t"></div><div class="lb b"></div>
       <div class="c-feed"><div>${feed.join("")}${feed.join("")}</div></div>
       <p class="c1">בובי מציג</p>
       <div class="c-cnt"><b id="pc0">0</b><small>הודעות נסרקו</small></div>
       <div class="c-title" dir="ltr"><small>WhatsApp</small><b>Wrapped</b><em>${D.year}</em><i class="c-sweep"></i></div>
     </div>`, enter() { sfx("drone"); later(() => count("#pc0", D.total, 1600), 1700); later(() => sfx("rise"), 3000); hit(3700, "boom"); later(() => confetti(40, ["#fff", "#ffd23f"]), 3750); } }); }
-  S.push({ ...chapter("פרק ראשון", "השנה במספרים", "#ffd23f"), free: 1 });
-  S.push({ free: 1, bg: "#3b2a8f", band: "#7b5cff", bt: "58%", dur: 5600, html: `
+  S.push({ ...chapter("פרק ראשון", "השנה במספרים", "#ffd23f"), free: 1, k: "ch1" });
+  S.push({ k: "intro", free: 1, bg: "#3b2a8f", band: "#7b5cff", bt: "58%", dur: 5600, html: `
     <div class="lbl r" style="--d:.1s">${fmt(D.days)} ימים, ${fmt(D.people.length)} אנשים, צ'אט אחד</div>
     <div class="yr3"><div class="st xl w" style="--c:var(--pw-yellow)">${[...String(D.year)].map((c, k) => `<span class="dg" style="--k:${k}">${c}</span>`).join("")}</div><i class="flare"></i></div>
     <div class="st ${plainName(P.name || "").length > 12 ? "s" : "m"} slap" style="--d:.6s;--rot:2deg">של ${esc(P.name || "הקבוצה")}</div>
     <div class="z" style="--d:.9s">${budSvg("party", 140)}</div>
     <p class="lead r" style="--d:1.2s">עברתי על כל ההודעות שלכם.<br>כן, גם על אלה של 2 בלילה.</p>`, enter() { sfx("rise"); [0, 1, 2, 3].forEach((k) => later(() => sfx("slap"), 120 + k * 110)); hit(620, "boom", 90); } });
   const k = D.kinds, chips = [[k.sticker, "🤡", "סטיקרים"], [k.audio, "🎙️", "הקלטות"], [k.image, "📸", "תמונות"], [(k.video || 0) + (k.gif || 0), "🎬", "סרטונים"]].filter((c) => c[0]);
-  S.push({ free: 1, bg: "#ff3d7f", band: "#ff7aa8", bt: "20%", dur: 7200, html: `
+  S.push({ k: "total", free: 1, bg: "#ff3d7f", band: "#ff7aa8", bt: "20%", dur: 7200, html: `
     <div class="aval" id="paval"></div>
     <div class="lbl r">השנה הזאת שלחתם</div>
     <div class="st xl w z num" style="--d:.2s;--c:var(--pw-yellow)" id="pc1">0</div>
@@ -978,7 +980,7 @@ function build() {
     <div class="chips">${chips.map((c, i) => `<span class="chip r" style="--d:${3.3 + i * .15}s">${c[1]} ${fmt(c[0] as number)} ${c[2]}</span>`).join("")}</div>`,
     enter() { avalanche(); later(() => count("#pc1", D.total, 2000), 250); hit(2500, "boom", 120); chips.forEach((_, i) => later(() => sfx("pop"), 3300 + i * 150)); } });
   const opts4 = shuffle(D.people.slice(0, 4).map((p: any) => p[0]));
-  if (opts4.length >= 2) S.push({ free: 1, guess: 1, bg: "#1f7ae0", band: "#5fb4ff", bt: "62%", dur: 0, html: `
+  if (opts4.length >= 2) S.push({ k: "guess", free: 1, guess: 1, bg: "#1f7ae0", band: "#5fb4ff", bt: "62%", dur: 0, html: `
     <div class="z">${budSvg("think", 96)}</div>
     <div class="st m slap" style="--d:.2s">רגע, תנחשו</div>
     <p class="lead r" style="--d:.5s">מי הכי חפרן בקבוצה?</p>
@@ -991,7 +993,7 @@ function build() {
     : D.duo ? { t: "השיחה הסודית של הלילה 🌙", a: D.duo.a[0], mid: "ו", b: D.duo.a[1], n: D.duo.n, u: "הודעות באמצע הלילה. רק שניהם." }
     : D.pair && D.pair.n >= 10 ? { t: "הזוג של הקבוצה 💍", a: D.pair.a[0], mid: "ו", b: D.pair.a[1], n: D.pair.n, u: "תשובות אחד לשני תוך שתי דקות." } : null;
   const more = premiumCount(D);
-  if (!P.on) { const T = teasers(D); if (T.length >= 3) S.push({ trailer: 1, bg: "#0b0820", band: "#1d1450", bt: "40%", dur: 1900 + T.length * 1050, html: `
+  if (!P.on) { const T = teasers(D); if (T.length >= 3) S.push({ k: "trailer", trailer: 1, bg: "#0b0820", band: "#1d1450", bt: "40%", dur: 1900 + T.length * 1050, html: `
     <div class="lbl r">🎬 הקדימון</div>
     <div class="st m slap" style="--d:.15s">בינתיים, בחלק הסגור…</div>
     <div class="tr-deck" id="ptr">${T.map((t, i) => `<div class="tr-c" style="--i:${i};--c:${t.c}"><span class="tr-e">${t.e}</span><span class="tr-t">${t.t}</span><span class="tr-w">${t.w}</span>${t.v ? `<span class="tr-v">${t.v}</span>` : ""}<i class="tr-lk">🔒</i></div>`).join("")}</div>
@@ -1007,7 +1009,7 @@ function build() {
         if (!last) tl.to(c, { x: -460, y: -60, rotation: -32, autoAlpha: 0, duration: .45, ease: "power3.in" }, t + .9); });
       tl.call(() => { gsap.killTweensOf(cs); gsap.set(cs, { clearProps: "all" }); deck.classList.add("all"); sfx("boom"); confetti(70, ["#ffd23f", "#ff3d7f", "#fff"]);
         gsap.fromTo(cs, { scale: 0, rotation: () => gsap.utils.random(-40, 40), x: 0, y: 120, autoAlpha: 0 }, { scale: 1, rotation: 0, x: 0, y: 0, autoAlpha: 1, duration: .6, ease: "back.out(2)", stagger: { each: .06, from: "center" } }); }, undefined, .7 + cs.length * 1.05); } }); }
-  if (!P.on) S.push({ lock: 1, bg: "#17112e", band: "#2a1f55", bt: "30%", dur: 0, html: (cliff ? `
+  if (!P.on) S.push({ k: "lock", lock: 1, bg: "#17112e", band: "#2a1f55", bt: "30%", dur: 0, html: (cliff ? `
     <div class="lbl r">השקופית הבאה: ${cliff.t}</div>
     <div class="cliff z" style="--d:.2s"><span class="bl">${nm(cliff.a)}</span><small>${cliff.mid}</small><span class="bl">${nm(cliff.b)}</span><b class="num" id="pcl">0</b><em>${cliff.u}</em><i class="lk">🔒</i></div>
     <p class="sub r" style="--d:.8s">ועוד ${fmt(Math.max(1, more - 1))} שקופיות כאלה, עם השמות האמיתיים. כולל התחזיות של בובי ל־${D.year + 1} 🔮</p>`
@@ -1024,7 +1026,7 @@ function build() {
     <p class="small r" style="--d:1.05s">אחד משלם, וכל הקבוצה מקבלת הכל. לתמיד.</p>
     <button class="pw-btn r" style="--d:1.2s" id="punlock">לפתוח לכולם 🔓</button>
     <button class="pw-ask r" style="--d:1.3s" id="pask">💬 שולחים למי שיש לו ביט</button>`,
-    enter() { bump("wrapped_lock"); later(() => sfx("lock"), 900); if (cliff) { later(() => { sfx("roll"); count("#pcl", cliff.n, 1500); }, 500); hit(2000, "boom"); } W.root.querySelector("#punlock").onclick = (e: Event) => { e.stopPropagation(); buy("wrapped"); }; W.root.querySelector("#pask").onclick = (e: Event) => { e.stopPropagation(); shareAsk("wrapped", "group"); }; } });
+    enter() { bump("wrapped_lock"); later(() => sfx("lock"), 900); if (cliff) { later(() => { sfx("roll"); count("#pcl", cliff.n, 1500); }, 500); hit(2000, "boom"); } W.root.querySelector("#punlock").onclick = (e: Event) => { e.stopPropagation(); bump("wr_buy_click"); buy("wrapped"); }; W.root.querySelector("#pask").onclick = (e: Event) => { e.stopPropagation(); bump("wr_ask"); shareAsk("wrapped", "group"); }; } });
   const premium: any[] = [];
   { const d = D.day, mx = Math.max(...d.month, 1);
     premium.push({ bg: "#232a6e", band: "#3f3bd6", bt: "55%", dur: 8000, html: `
@@ -1253,27 +1255,28 @@ function build() {
     <p class="sub r" style="--d:${1.2 + pr.length * 1.3}s">בובי אף פעם לא טועה. (בובי טועה כל הזמן.)</p>`,
     enter() { sfx("roll"); W.root.querySelectorAll("#ppred > div").forEach((d: HTMLElement, i: number) => later(() => { d.classList.add("show"); sfx("pop"); vib(15); }, 1000 + i * 1300)); later(() => confetti(80, ["#ffd23f", "#c084fc", "#fff"]), 1000 + pr.length * 1300); } });
   const aw = awardsOf(D).slice(0, 8);
-  premium.push({ last: 1, bg: "#3b2a8f", band: "#7b5cff", bt: "40%", dur: 0, html: `
+  premium.push({ k: "end", last: 1, bg: "#3b2a8f", band: "#7b5cff", bt: "40%", dur: 0, html: `
     <div class="st m w slap" style="--d:.1s;--c:var(--pw-yellow)">הפרסים של ${D.year}</div>
     <div class="fin z" style="--d:.4s;--rot:-1deg"><div class="awards">${aw.map((a) => `<div class="aw${!P.on && a[4] ? " lk" : ""}"><em>${a[0]}</em><b>${!P.on && a[4] ? "🔒 ???" : nm(a[1])}</b><span>${esc(!P.on && a[4] && a[5] ? a[5] : a[2])}</span></div>`).join("")}</div>${P.on ? "" : `<div class="wmk">מי אמר את זה?</div>`}</div>
     <div class="row r" style="--d:.8s"><button class="pw-btn" id="psave">📲 שמירה לסטורי</button><button class="pw-btn alt" id="pagain">↻ מההתחלה</button></div>
     <p class="small r" style="--d:1s">${P.on ? "נשמר נקי, בלי סימן מים." : "בחינם נשמר עם סימן מים. בפרימיום נקי לגמרי."}</p>`,
-    enter() { bump(P.on ? "wrapped_end" : "wrapped_end_free"); hit(100); later(() => { sfx("ding"); confetti(200); }, 500); W.root.querySelector("#psave").onclick = (e: Event) => { e.stopPropagation(); sfx("pop"); saveStory(); }; W.root.querySelector("#pagain").onclick = (e: Event) => { e.stopPropagation(); go(0); }; } });
+    enter() { bump(P.on ? "wrapped_end" : "wrapped_end_free"); hit(100); later(() => { sfx("ding"); confetti(200); }, 500); W.root.querySelector("#psave").onclick = (e: Event) => { e.stopPropagation(); sfx("pop"); saveStory(); }; W.root.querySelector("#pagain").onclick = (e: Event) => { e.stopPropagation(); bump("wr_again"); W.seenK = new Set(); go(0); }; } });
   // chapter cards: the story is told like a film in parts
   { const n = premium.length - 1, at = [0, Math.round(n / 3), Math.round((2 * n) / 3), n], names = [["פרק שני", "הרכילות"], ["פרק שלישי", "הדמויות"], ["פרק רביעי", "הלילות והשתיקות"], ["הגמר", "הפרסים"]];
     for (let k = at.length - 1; k >= 0; k--) premium.splice(at[k], 0, chapter(names[k][0], names[k][1], ["#ff3d7f", "#ffd23f", "#5fb4ff", "#ffd23f"][k])); }
   W.slides = P.on ? [...S, ...premium] : [...S, ...premium.slice(-1).map((s) => ({ ...s, html: s.html }))];
   // without premium the free story is: 3 free slides, the lock, and the final card with a watermark
-  if (!P.on) { const lockAt = S.findIndex((x: any) => x.trailer || x.lock); const tz = premium.find((x: any) => !x.chapter); if (tz && lockAt > 0) S.splice(lockAt, 0, { ...tz, free: 1, taste: 1 }); W.slides = [...S, premium[premium.length - 1]]; }
+  if (!P.on) { const lockAt = S.findIndex((x: any) => x.trailer || x.lock); const tz = premium.find((x: any) => !x.chapter); if (tz && lockAt > 0) S.splice(lockAt, 0, { ...tz, free: 1, taste: 1, k: "taste" }); W.slides = [...S, premium[premium.length - 1]]; }
   W.premium = premium; W.free = S;
   W.root.querySelector(".pw-bars").innerHTML = W.slides.map(() => "<i><b></b></i>").join("");
 }
 // a purchase in the middle of the story: rebuild and continue right after the free part
-on((e) => { if (e === "unlock" && W) { const at = W.free.filter((s: any) => !s.lock && !s.trailer).length; build(); go(Math.min(at, W.slides.length - 1)); toastW("נפתח לכל הקבוצה! 🎉"); confetti(200); } });
+on((e) => { if (e === "unlock" && W) { bump("wr_unlocked"); const at = W.free.filter((s: any) => !s.lock && !s.trailer).length; build(); go(Math.min(at, W.slides.length - 1)); toastW("נפתח לכל הקבוצה! 🎉"); confetti(200); } });
 
 function answer(b: HTMLButtonElement) {
   const s = W.slides[W.cur]; if (s.answered) return; s.answered = 1; const right = b.dataset.w === "1", D = W.D;
   W.root.querySelectorAll(".pw-opt").forEach((o: HTMLButtonElement) => { o.disabled = true; if (o.dataset.w === "1") o.classList.add("win"); else if (o === b) o.classList.add("lose"); });
+  bump(right ? "wr_guess_ok" : "wr_guess_no");
   if (right) { sfx("ding"); confetti(120); vib([20, 30, 20]); } else { sfx("buzz"); vib(120); }
   later(() => {
     const o = W.root.querySelector("#popts"); o.style.transition = ".3s"; o.style.opacity = 0;
@@ -1306,6 +1309,7 @@ function go(i: number) {
   W.root.querySelector(".pw-bg").style.backgroundColor = s.bg; const bd = W.root.querySelector(".pw-band"); bd.style.backgroundColor = s.band; bd.style.top = s.bt;
   const el = document.createElement("section"); el.className = "slide t" + tr + (s.lock ? " lockslide" : ""); el.innerHTML = s.html; stage.append(el);
   scene(i, s); film(el, i);
+  { W.seenK = W.seenK || new Set(); const key = s.k || (s.chapter ? "" : "p" + i); if (key && !W.seenK.has(key)) { W.seenK.add(key); if (s.k) bump("wr_at_" + s.k); else if (P.on) bump("wr_pslide"); } }
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on")));
   [...W.root.querySelector(".pw-bars").children].forEach((b: any, k) => (b.firstChild.style.width = k < i ? "100%" : "0"));
   W.root.querySelector(".pw-pill").style.opacity = s.cold || s.chapter ? "0" : "1";

@@ -185,13 +185,23 @@ details.sec[open] > summary .chev { transform: rotate(180deg); }
   </details>
 
   <details class="sec" open>
+    <summary><h2>📊 סיכום השנה (WhatsApp Wrapped)</h2><span class="peek" id="pkWr"></span><span class="chev" aria-hidden="true">▾</span></summary>
+    <div class="sec-body">
+      <div class="blk"><h3>המסע בתוך הסיכום</h3><p class="note">מהכניסה לסיכום ועד הקנייה. כל שלב נספר פעם אחת לכל פתיחה של הסיכום. נספר מ־2.12.</p><div class="funnel" id="fWr"></div></div>
+      <div class="blk"><h3>🚪 איפה סגרו את הסיכום</h3><p class="note">באיזו שקופית לחצו על ✕.</p><div class="rows" id="wrClose"></div></div>
+      <div class="blk"><h3>🚀 מאיפה נכנסו לסיכום</h3><div class="rows" id="wrFrom"></div></div>
+      <div class="blk"><h3>⏱️ כמה זמן נשארו בסיכום</h3><div class="rows" id="wrTime"></div></div>
+      <div class="blk"><h3>עוד</h3><div class="kv" id="pmWrap"></div></div>
+    </div>
+  </details>
+
+  <details class="sec" open>
     <summary><h2>💰 הפרימיום</h2><span class="peek" id="pkPm"></span><span class="chev" aria-hidden="true">▾</span></summary>
     <div class="sec-body">
       <div class="blk"><h3>מסע הקנייה</h3><p class="note">מהשלב "ראו פרימיום" ועד שהפרימיום נפתח. "שילמתי" זו לחיצה, לא תשלום: התשלום האמיתי הוא "נפתח".</p><div class="funnel" id="fPm"></div></div>
       <div class="blk"><h3>🚪 למה עזבו את חלון התשלום</h3><p class="note">התשובות לשאלה שמופיעה כשסוגרים את החלון לפני ביט.</p><div class="rows" id="pmWhy"></div></div>
       <div class="blk"><h3>מאיפה פתחו את חלון התשלום</h3><div class="rows" id="pmFrom"></div></div>
       <div class="blk"><h3>🔍 הסריקה של בובי</h3><div class="rows" id="pmScan"></div></div>
-      <div class="blk"><h3>🎁 סיכום השנה</h3><div class="kv" id="pmWrap"></div></div>
       <div class="blk"><h3>⭐ דף הפרימיום</h3><div class="rows" id="pmPass"></div></div>
       <div class="blk"><h3>עוד</h3><div class="kv" id="pmMore"></div></div>
     </div>
@@ -338,7 +348,17 @@ details.sec[open] > summary .chev { transform: rotate(180deg); }
     const FROM = { pm_from_setup: "כרטיס במסך ההכנה", pm_from_wrapped: "שקופית הנעילה בסיכום", pm_from_end: "סוף המשחק", pm_from_end2: "סוף המשחק (סוד מטושטש)", pm_from_file: "תיק סודי נעול", pm_from_mid: "באמצע המשחק", pm_from_lobby: "מסך ההמתנה", pm_from_card: "התיק בטלפון של שחקן", pm_from_scan: "הסריקה של בובי", pm_from_pass: "דף הפרימיום", pm_from_pass_top: "דף הפרימיום (פס בבית)", pm_from_pass_home: "דף הפרימיום (כרטיס בבית)", pm_from_pass_strip: "דף הפרימיום (רצועה בהכנה)", pm_from_pass_panel: "דף הפרימיום (חלון בהכנה)", pm_from_pass_scan: "דף הפרימיום (מהסריקה)" };
     bars("pmFrom", Object.entries(t).filter(([k]) => k.startsWith("pm_from_")).sort((a, b) => b[1] - a[1]).map(([k, v]) => [FROM[k] || k.slice(8), v]), "var(--c-players)");
     bars("pmScan", [["ראו את הסריקה", g("pm_scan")], ["🎮 בחרו לשחק בחינם", g("pm_scan_play"), pct(g("pm_scan_play"), g("pm_scan"))], ["🔓 לחצו \"לפתוח את כולם\"", g("pm_scan_buy"), pct(g("pm_scan_buy"), g("pm_scan"))], ["לחצו על ממצא נעול", g("pm_scan_item"), pct(g("pm_scan_item"), g("pm_scan"))], ["דילגו", g("pm_scan_skip"), pct(g("pm_scan_skip"), g("pm_scan"))]], "var(--c-money)");
-    kv("pmWrap", [["📊 לחצו על כרטיס סיכום השנה בדף הבית", n(g("yr_click"))], ["📊 העלו צ'אט בשביל הסיכום", n(g("yr_upload"))], ["📊 הגיעו מקישור של סרטון", n(g("yr_link"))], ["📊 פתחו סיכום מ״הקבוצות שלי״", n(g("yr_my"))], ["התחיל לבד בסוף משחק", n(g("wrapped_auto"))], ["נפתח בלחיצה", n(g("wrapped_open"))], ["הגיעו לשקופית הנעולה", n(g("wrapped_lock"))], ["סיימו את השקופיות החינמיות", n(g("wrapped_end_free"))], ["שמרו לסטורי (חינם / פרימיום)", `${n(g("story_save_free"))} / ${n(g("story_save"))}`]]);
+    // the year summary
+    const fWr = [["פתחו את הסיכום", g("wr_open")], ["לחצו \"יאללה, תראה לנו\"", g("wr_go")], ["ראו את הפתיחה", g("wr_at_cold")], ["ראו כמה הודעות שלחו", g("wr_at_total")], ["הגיעו לניחוש החפרן", g("wr_at_guess")], ["ראו את הטעימה", g("wr_at_taste")], ["ראו את הקדימון", g("wr_at_trailer")], ["🔒 הגיעו לשקופית המחיר", g("wr_at_lock")], ["לחצו \"לפתוח לכולם\"", g("wr_buy_click")], ["💰 קנו מתוך הסיכום", g("wr_unlocked")]];
+    funnel("fWr", fWr, "var(--c-money)");
+    $("pkWr").textContent = `${n(g("wrapped_open") + g("wrapped_auto"))} פתיחות · ${n(g("wr_unlocked"))} קניות`;
+    const CL = { cold: "הפתיחה", ch: "מסך פרק", intro: "\"2026 של הקבוצה\"", total: "כמה הודעות", guess: "ניחוש החפרן", taste: "הטעימה", trailer: "הקדימון", lock: "🔒 שקופית המחיר", end: "הפרסים בסוף", p: "שקופית פרימיום", start: "מסך הפתיחה" };
+    bars("wrClose", Object.keys(CL).map((k) => [CL[k], g("wr_close_" + k), pct(g("wr_close_" + k), g("wr_close"))]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]), "var(--c-warn)", `${n(g("wr_close"))} סגרו באמצע`);
+    bars("wrFrom", [["📊 כרטיס הסיכום בדף הבית", g("yr_upload")], ["📂 מ״הקבוצות שלי״", g("yr_my")], ["🎮 לבד בסוף משחק", g("wrapped_auto")], ["🎁 מכפתור בתוך המשחק או הפרימיום", Math.max(0, g("wrapped_open") - g("yr_upload") - g("yr_my"))]].filter((x) => x[1]).sort((a, b) => b[1] - a[1]), "var(--c-players)");
+    const tAll = g("wr_t15") + g("wr_t45") + g("wr_t90") + g("wr_t90p");
+    bars("wrTime", [["פחות מ־15 שניות", g("wr_t15"), pct(g("wr_t15"), tAll)], ["15 עד 45 שניות", g("wr_t45"), pct(g("wr_t45"), tAll)], ["45 שניות עד דקה וחצי", g("wr_t90"), pct(g("wr_t90"), tAll)], ["יותר מדקה וחצי", g("wr_t90p"), pct(g("wr_t90p"), tAll)]], "var(--c-visits)", tAll ? `${n(tAll)} יציאות נמדדו` : "");
+    const gs = g("wr_guess_ok") + g("wr_guess_no");
+    kv("pmWrap", [["📊 לחצו על כרטיס הסיכום בדף הבית", n(g("yr_click"))], ["📊 העלו צ'אט בשביל הסיכום", n(g("yr_upload"))], ["🔗 הגיעו מקישור של סרטון", n(g("yr_link"))], ["🎯 ניחשו נכון מי החפרן", gs ? `${n(g("wr_guess_ok"))} מתוך ${n(gs)} (${pct(g("wr_guess_ok"), gs)})` : "0"], ["💬 שלחו למי שיש לו ביט", n(g("wr_ask"))], ["🏁 סיימו את הסיכום החינמי", n(g("wrapped_end_free"))], ["⭐ שקופיות פרימיום שנצפו (אצל מי שקנה)", n(g("wr_pslide"))], ["🏁 סיימו את הסיכום המלא", n(g("wrapped_end"))], ["📲 שמרו לסטורי (חינם / פרימיום)", `${n(g("story_save_free"))} / ${n(g("story_save"))}`], ["↻ צפו שוב מההתחלה", n(g("wr_again"))], ["🔇 השתיקו את הסאונד", n(g("wr_mute"))]]);
     bars("pmPass", [["פתחו את הדף", g("pm_pass")], ["· מהפס בבית", g("pm_pass_top")], ["· מהכרטיס בבית", g("pm_pass_home")], ["· מהרצועה בהכנה", g("pm_pass_strip")], ["· מהסריקה", g("pm_pass_scan")], ["לחצו על הכפתור הזהוב", g("pm_pass_go"), pct(g("pm_pass_go"), g("pm_pass"))], ["👀 3 שקופיות בחינם", g("pm_pass_peek")], ["בחרו לשחק בחינם", g("pm_pass_free")]], "var(--c-players)");
     kv("pmMore", [["💬 שלחו למי שיש לו ביט (חלון / סיכום / סוף משחק)", `${n(g("pm_ask_sheet"))} / ${n(g("pm_ask_wrapped"))} / ${n(g("pm_ask_end"))}`], ["\"כבר שילמנו מטלפון אחר\"", n(g("pm_already"))], ["העתיקו את הקוד", n(g("pm_copy"))], ["לחצו על ביט ← ראו את ההסבר על \"סיבה\" ← פתחו את ביט", `${n(g("pm_bit_intro"))} ← ${n(g("pm_bit"))}`], ["ראו סודות במסך ההמתנה", n(g("pm_lobby_seen"))], ["ראו את ההצצה באמצע המשחק", n(g("pm_mid_seen"))], ["שחקנים שקיבלו תיק נעול / פתחו אותו", `${n(g("file_fab_locked"))} / ${n(g("file_locked"))}`], ["פתחו תעודות / תיקים", `${n(g("certs_open"))} / ${n(g("files_open"))}`]]);
 
