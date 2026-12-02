@@ -133,6 +133,7 @@ details.sec[open] > summary .chev { transform: rotate(180deg); }
 .tools button { justify-self: start; background: var(--surface2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
 .err { color: var(--bad); }
 @media (prefers-reduced-motion: reduce) { .dot { animation: none; } details.sec > summary .chev { transition: none; } }
+table.ab{width:100%;border-collapse:collapse;font-size:.88rem}table.ab th,table.ab td{padding:7px 6px;text-align:right;border-bottom:1px solid #ffffff1a}table.ab th{font-weight:600;opacity:.7;font-size:.78rem}table.ab tr.win td{color:#3fe0b0}
 </style>
 </head>
 <body>
@@ -190,6 +191,7 @@ details.sec[open] > summary .chev { transform: rotate(180deg); }
       <div class="blk"><h3>המסע בתוך הסיכום</h3><p class="note">מהכניסה לסיכום ועד הקנייה. כל שלב נספר פעם אחת לכל פתיחה של הסיכום. נספר מ־2.12.</p><div class="funnel" id="fWr"></div></div>
       <div class="blk"><h3>🚪 איפה סגרו את הסיכום</h3><p class="note">באיזו שקופית לחצו על ✕.</p><div class="rows" id="wrClose"></div></div>
       <div class="blk"><h3>🚀 מאיפה נכנסו לסיכום</h3><div class="rows" id="wrFrom"></div></div>
+      <div class="blk"><h3>🧪 בדיקה: "מי מת על מי" מול "מי מאוהב במי"</h3><p class="note">חצי מהטלפונים רואים בכרטיס בדף הבית נוסח אחד וחצי את השני. מה שמנצח הוא מה שמביא יותר העלאות מתוך מי שראה. נספר מ־2.12.</p><div id="abCr"></div></div>
       <div class="blk"><h3>⏱️ כמה זמן נשארו בסיכום</h3><div class="rows" id="wrTime"></div></div>
       <div class="blk"><h3>עוד</h3><div class="kv" id="pmWrap"></div></div>
     </div>
@@ -357,6 +359,9 @@ details.sec[open] > summary .chev { transform: rotate(180deg); }
     bars("wrFrom", [["📊 כרטיס הסיכום בדף הבית", g("yr_upload")], ["📂 מ״הקבוצות שלי״", g("yr_my")], ["🎮 לבד בסוף משחק", g("wrapped_auto")], ["🎁 מכפתור בתוך המשחק או הפרימיום", Math.max(0, g("wrapped_open") - g("yr_upload") - g("yr_my"))]].filter((x) => x[1]).sort((a, b) => b[1] - a[1]), "var(--c-players)");
     const tAll = g("wr_t15") + g("wr_t45") + g("wr_t90") + g("wr_t90p");
     bars("wrTime", [["פחות מ־15 שניות", g("wr_t15"), pct(g("wr_t15"), tAll)], ["15 עד 45 שניות", g("wr_t45"), pct(g("wr_t45"), tAll)], ["45 שניות עד דקה וחצי", g("wr_t90"), pct(g("wr_t90"), tAll)], ["יותר מדקה וחצי", g("wr_t90p"), pct(g("wr_t90p"), tAll)]], "var(--c-visits)", tAll ? `${n(tAll)} יציאות נמדדו` : "");
+    { const row = (v, label) => { const w = g("ab_cr_view_" + v), c = g("ab_cr_click_" + v), u = g("ab_cr_up_" + v); return { label, w, c, u, r: w ? u / w : 0 }; };
+      const A = row("a", "😍 ומי מת על מי…"), B = row("b", "😍 ומי מאוהב במי…"), lead = A.w >= 50 && B.w >= 50 && A.r !== B.r ? (A.r > B.r ? "a" : "b") : "";
+      $("abCr").innerHTML = `<table class="ab"><thead><tr><th>נוסח</th><th>ראו</th><th>לחצו</th><th>העלו צ'אט</th><th>העלו מתוך מי שראה</th></tr></thead><tbody>${[["a", A], ["b", B]].map(([k, x]) => `<tr class="${lead === k ? "win" : ""}"><td>${esc(x.label)}${lead === k ? " 🏆" : ""}</td><td>${n(x.w)}</td><td>${n(x.c)}</td><td>${n(x.u)}</td><td><b>${pct(x.u, x.w)}</b></td></tr>`).join("")}</tbody></table><p class="note">${lead ? "יש מוביל. כדאי לחכות שכל נוסח יגיע לפחות ל־300 צפיות לפני שמחליטים." : "עוד מוקדם: מחכים שכל נוסח יגיע לפחות ל־50 צפיות."}</p>`; }
     const gs = g("wr_guess_ok") + g("wr_guess_no");
     kv("pmWrap", [["📊 לחצו על כרטיס הסיכום בדף הבית", n(g("yr_click"))], ["📊 העלו צ'אט בשביל הסיכום", n(g("yr_upload"))], ["🔗 הגיעו מקישור של סרטון", n(g("yr_link"))], ["🎯 ניחשו נכון מי החפרן", gs ? `${n(g("wr_guess_ok"))} מתוך ${n(gs)} (${pct(g("wr_guess_ok"), gs)})` : "0"], ["💬 שלחו למי שיש לו ביט", n(g("wr_ask"))], ["🏁 סיימו את הסיכום החינמי", n(g("wrapped_end_free"))], ["⭐ שקופיות פרימיום שנצפו (אצל מי שקנה)", n(g("wr_pslide"))], ["🏁 סיימו את הסיכום המלא", n(g("wrapped_end"))], ["📲 שמרו לסטורי (חינם / פרימיום)", `${n(g("story_save_free"))} / ${n(g("story_save"))}`], ["↻ צפו שוב מההתחלה", n(g("wr_again"))], ["🔇 השתיקו את הסאונד", n(g("wr_mute"))]]);
     bars("pmPass", [["פתחו את הדף", g("pm_pass")], ["· מהפס בבית", g("pm_pass_top")], ["· מהכרטיס בבית", g("pm_pass_home")], ["· מהרצועה בהכנה", g("pm_pass_strip")], ["· מהסריקה", g("pm_pass_scan")], ["לחצו על הכפתור הזהוב", g("pm_pass_go"), pct(g("pm_pass_go"), g("pm_pass"))], ["👀 3 שקופיות בחינם", g("pm_pass_peek")], ["בחרו לשחק בחינם", g("pm_pass_free")]], "var(--c-players)");

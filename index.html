@@ -1005,8 +1005,8 @@ body.yt-mini #ytmin { display: none; }
 <main class="wrap" id="app"></main>
 <div class="overlay" id="overlay" hidden></div>
 
-<script src="config.js?v=1796209397"></script>
-<script src="app.js?v=1796209397"></script>
+<script src="config.js?v=1796209565"></script>
+<script src="app.js?v=1796209565"></script>
 <script>
 (() => {
   const C = window.Chat;
@@ -2524,6 +2524,8 @@ ${samples}
     });
   }
   // December and January: the year summary gets its own way in, for people who came for the summary and not for a game
+  // a test: half the phones see "מי מת על מי", half "מי מאוהב במי". Each phone keeps its version
+  function abCrush() { let v = ""; try { v = localStorage.getItem("ab_crush") || ""; if (!v) { v = Math.random() < .5 ? "a" : "b"; localStorage.setItem("ab_crush", v); } } catch { v = "a"; } return v; }
   function yearSeason() { const d = new Date(), m = d.getMonth(); return m === 11 || m === 0; }
   function yearOf() { const d = new Date(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); }
   function yearCardHtml() {
@@ -2559,7 +2561,7 @@ ${samples}
         <button class="p2 dark wr" id="yr-go" type="button">
           <span class="wr-glow" aria-hidden="true"></span>
           <span class="wr-mark" dir="ltr"><small>WhatsApp</small><b>Wrapped</b><em>${yearOf()}</em></span>
-          <span class="wr-list"><span>👑 מי הכי חופר</span><span>🌙 מי ער ב־3 בלילה</span><span>😍 ומי מת על מי…</span></span>
+          <span class="wr-list"><span>👑 מי הכי חופר</span><span>🌙 מי ער ב־3 בלילה</span><span>${abCrush() === "b" ? "😍 ומי מאוהב במי…" : "😍 ומי מת על מי…"}</span></span>
           <span class="p2-tag y">חדש · חלק בחינם</span>
         </button>
       </section>
@@ -2621,7 +2623,8 @@ ${samples}
     const file = document.getElementById("file");
     document.getElementById("pick").onclick = () => { audio(); S.intent = ""; file.click(); };
     { const yg = document.getElementById("yr-go"); if (yg) {
-      yg.onclick = () => { audio(); SFX.tap(); S.intent = "year"; NET.bump("yr_click"); file.click(); };
+      if (!window.__abSeen) { window.__abSeen = 1; NET.bump("ab_cr_view_" + abCrush()); }
+      yg.onclick = () => { audio(); SFX.tap(); S.intent = "year"; NET.bump("yr_click"); NET.bump("ab_cr_click_" + abCrush()); file.click(); };
       // a link from a video (mi-amar.co.il/?year) lights up the summary choice
       if (/[?&]year\b/.test(location.search) && !window.__yrLink) { window.__yrLink = 1; NET.bump("yr_link"); yg.classList.add("yr-hi"); }
     } }
@@ -2642,7 +2645,7 @@ ${samples}
         if (people >= 2) { loading(`נמצאו ${n(total)} הודעות!`, "מחפש את הרגעים הכי מטורפים בקבוצה"); SFX.pop(); await paint(500); }
         if (people < 2) { loading(null); file.value = ""; home(people === 1 ? "זה נראה כמו צ'אט של שני אנשים. המשחק צריך צ'אט של קבוצה." : `הקובץ "${f.name}" לא נראה כמו צ'אט שיוצא מוואטסאפ. בוחרים את הקובץ שוואטסאפ יצר, בדרך כלל בשם "WhatsApp Chat - שם הקבוצה".`); return; }
         S.chatText = text; S.chatName = f.name.replace(/\.(zip|txt)$/i, "").replace(/^(whatsapp chat( with|\s*-)?|צ['׳]אט WhatsApp עם)\s*/i, "").trim(); S.players = null; S.screen = "setup"; render(); if (S.intent !== "year") loading(null); NET.bump("upload"); try { if (sessionStorage.getItem("from_player")) { sessionStorage.removeItem("from_player"); NET.bump("player_hosted"); } } catch {} MY.save(text, S.chatName, people, total);
-          if (S.intent === "year") { S.intent = ""; NET.bump("yr_upload"); try { PREM.openWrapped(); } catch {} loading(null); }
+          if (S.intent === "year") { S.intent = ""; NET.bump("yr_upload"); NET.bump("ab_cr_up_" + abCrush()); try { PREM.openWrapped(); } catch {} loading(null); }
           else setTimeout(() => { try { PREM.scan && PREM.scan(); } catch {} }, 60); }
       catch (e) { loading(null); home(e.message || "לא הצלחתי לקרוא את הקובץ."); }
     };
