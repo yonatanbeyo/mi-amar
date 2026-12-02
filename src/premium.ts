@@ -972,6 +972,7 @@ export function autoWrapped() {
 export function openWrapped() {
   if (!hasWrapped()) { P.opts?.toast?.("צריך צ'אט ארוך יותר בשביל סיכום"); return; }
   try { P.opts?.net?.bump("wrapped_open"); } catch {} bump("wr_open");
+  try { P.opts?.net?.live?.("wrapped"); } catch {}
   P.opts?.music?.pause();
   const host = layer("pmw"), sr = host.attachShadow({ mode: "open" });
   W = { D: P.wrapped, host, root: sr as any, cur: -1, t0: 0, paused: false, pausedAt: 0, timers: [] as any[], raf: 0, slides: [] as any[], ac: null as any, fav: null as any };
@@ -997,6 +998,7 @@ export function openWrapped() {
   const fx = W.root.querySelector(".pw-fx"), fit = () => { const r = ph.getBoundingClientRect(); fx.width = r.width * devicePixelRatio; fx.height = r.height * devicePixelRatio; }; fit(); W.fit = fit; addEventListener("resize", fit);
 }
 function closeWrapped() {
+  try { window.dispatchEvent(new Event("pm-wrapped-closed")); } catch {}
   if (!W) return; if (W.opened) { const sec = (performance.now() - W.opened) / 1000; bump(sec < 15 ? "wr_t15" : sec < 45 ? "wr_t45" : sec < 90 ? "wr_t90" : "wr_t90p"); }
   W.tl?.kill(); W.timers.forEach(clearTimeout); cancelAnimationFrame(W.raf); clearInterval(W.music); try { W.ac && W.ac.close(); } catch {}
   removeEventListener("keydown", W.key); removeEventListener("resize", W.fit); W.host.remove(); W = null; P.opts?.music?.resume();

@@ -48,6 +48,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .livegrid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; margin-top: 8px; }
 .livegrid div { background: rgba(0,0,0,.2); border-radius: 10px; padding: 8px 10px; display: grid; }
 .livegrid b { font-size: 1.3rem; }
+.livegrid div:last-child:nth-child(odd) { grid-column: span 2; }
 .livegrid span { color: var(--dim); font-size: .75rem; }
 
 /* period */
@@ -152,6 +153,7 @@ table.ab{width:100%;border-collapse:collapse;font-size:.88rem}table.ab th,table.
         <div><b id="lvLobby" class="num">–</b><span>לובים שמחכים</span></div>
         <div><b id="lvPhones" class="num">–</b><span>טלפונים במשחק</span></div>
         <div><b id="lvSite" class="num">–</b><span>מסתכלים באתר</span></div>
+        <div><b id="lvWrap" class="num">–</b><span>📊 בסיכום השנה</span></div>
       </div>
     </details>
   </section>
@@ -464,8 +466,8 @@ table.ab{width:100%;border-collapse:collapse;font-size:.88rem}table.ab th,table.
       const now = Date.now(), fresh = rows.filter((r) => now - r.t < 150000), c = (st) => fresh.filter((r) => r.s === st);
       const single = c("single"), host = c("host"), phones = c("phone");
       const people = single.reduce((a, r) => a + (r.n || 1), 0) + host.length + phones.length, games = single.length + host.length;
-      $("lvHead").textContent = `עכשיו: ${n(games)} משחקים · ${n(people)} אנשים משחקים`;
-      $("lvGames").textContent = n(games); $("lvLobby").textContent = n(c("lobby").length); $("lvPhones").textContent = n(phones.length); $("lvSite").textContent = n(c("site").length);
+      $("lvHead").textContent = `עכשיו: ${n(games)} משחקים · ${n(people)} אנשים משחקים${c("wrapped").length ? ` · ${n(c("wrapped").length)} בסיכום השנה` : ""}`;
+      $("lvGames").textContent = n(games); $("lvLobby").textContent = n(c("lobby").length); $("lvPhones").textContent = n(phones.length); $("lvSite").textContent = n(c("site").length); $("lvWrap").textContent = n(c("wrapped").length);
       $("lvNote").textContent = denied ? "⚠️ חוקי מסד הנתונים חוסמים את המונה החי" : `${n(fresh.length)} מכשירים באתר כרגע · מתעדכן לבד`;
     };
     net.watchLive((r, d) => { rows = r; denied = !!d; draw(); });
