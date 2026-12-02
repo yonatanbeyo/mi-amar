@@ -87,8 +87,25 @@
     "unlocks": {
       "$key": {
         ".read": true,
-        ".write": "auth != null && auth.token.email === 'yonatan.beyo@gmail.com' && auth.token.email_verified === true",
+        ".write": "(auth != null && auth.token.email === 'yonatan.beyo@gmail.com' && auth.token.email_verified === true) || (auth != null && !data.exists() && newData.child('gift').isString() && newData.parent().parent().child('gifts').child(newData.child('gift').val()).child('used').child($key).exists())",
         ".validate": "$key.matches(/^[0-9a-f]{20}$/) && newData.hasChildren(['code','t'])"
+      }
+    },
+    "gifts": {
+      ".read": "auth != null && auth.token.email === 'yonatan.beyo@gmail.com' && auth.token.email_verified === true",
+      "$code": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email === 'yonatan.beyo@gmail.com' && auth.token.email_verified === true",
+        ".validate": "$code.matches(/^[0-9]{8}$/)",
+        "left": {
+          ".write": "auth != null && data.exists() && data.isNumber() && data.val() > 0 && newData.isNumber() && newData.val() == data.val() - 1"
+        },
+        "used": {
+          "$k": {
+            ".write": "auth != null && !data.exists() && $k.matches(/^[0-9a-f]{20}$/) && data.parent().parent().child('left').val() > 0 && newData.parent().parent().child('left').val() == data.parent().parent().child('left').val() - 1",
+            ".validate": "newData.isNumber()"
+          }
+        }
       }
     }
   }
