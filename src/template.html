@@ -92,7 +92,9 @@
 .p2.wr .wr-mark b{font-size:clamp(1.7rem,8.6vw,2.4rem);font-weight:900;letter-spacing:-.055em;background:linear-gradient(95deg,#fff 20%,#ffd23f 60%,#ff7ad9 95%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:wrShine 5s ease-in-out infinite}
 .p2.wr .wr-mark em{font-style:normal;font-size:clamp(1.4rem,6.8vw,1.9rem);font-weight:900;letter-spacing:-.05em;color:#fff}
 @keyframes wrShine{0%,100%{background-position:0 0}50%{background-position:100% 0}}
-.p2.wr .p2-s{color:#c9c1ef;font-size:.84rem}
+.p2.wr .wr-list{display:grid;gap:5px;flex:1;align-content:start}
+.p2.wr .wr-list span{font-size:.86rem;font-weight:700;color:#fff;line-height:1.25}
+.p2.wr .wr-list span:last-child{color:#ff9fd0}
 @media (prefers-reduced-motion:reduce){.p2.wr .wr-glow,.p2.wr .wr-mark b{animation:none}}
 </style>
 <style>
@@ -2557,7 +2559,7 @@ ${samples}
         <button class="p2 dark wr" id="yr-go" type="button">
           <span class="wr-glow" aria-hidden="true"></span>
           <span class="wr-mark" dir="ltr"><small>WhatsApp</small><b>Wrapped</b><em>${yearOf()}</em></span>
-          <span class="p2-s">סיכום השנה של הקבוצה: מי הכי חופר, מי ער ב־3 בלילה, ופרסים לכולם</span>
+          <span class="wr-list"><span>👑 מי הכי חופר</span><span>🌙 מי ער ב־3 בלילה</span><span>😍 ומי מת על מי…</span></span>
           <span class="p2-tag y">חדש · חלק בחינם</span>
         </button>
       </section>
