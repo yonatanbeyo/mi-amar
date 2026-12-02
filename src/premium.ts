@@ -1385,7 +1385,10 @@ const next = () => { if (W && W.cur < W.slides.length - 1) go(W.cur + 1); };
 const prev = () => { if (W) go(Math.max(0, W.cur - 1)); };
 function tick(t: number) { if (!W) return; const s = W.slides[W.cur]; if (s && s.dur && !W.paused) { const k = (t - W.t0) / s.dur; W.root.querySelector(".pw-bars").children[W.cur].firstChild.style.width = Math.min(100, k * 100) + "%"; if (k >= 1) next(); } W.raf = requestAnimationFrame(tick); }
 const later = (fn: () => void, ms: number) => { if (W) W.timers.push(setTimeout(fn, ms)); };
-function count(sel: string, to: number, ms = 1300) { const el = W?.root.querySelector(sel); if (!el) return; const t0 = performance.now(); (function f(t: number) { const k = Math.min(1, (t - t0) / ms), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = v.toLocaleString("he-IL"); if (k < 1 && Math.random() < .3) sfx("tick"); if (k < 1) requestAnimationFrame(f); else { sfx("land"); burst(el as HTMLElement); if (!RM()) el.animate([{ transform: "scale(1)" }, { transform: "scale(1.16)", filter: "drop-shadow(0 0 18px #fff8)" }, { transform: "scale(1)" }], { duration: 380, easing: "cubic-bezier(.2,1.5,.35,1)" }); } })(t0); }
+function count(sel: string, to: number, ms = 1300) { const el = W?.root.querySelector(sel) as HTMLElement | null; if (!el) return; const t0 = performance.now();
+  // size the number for its final value before it starts counting, so the last digits never run off the screen
+  { el.style.whiteSpace = "nowrap"; el.textContent = to.toLocaleString("he-IL"); const slide = el.closest(".slide") as HTMLElement | null, avail = (slide ? slide.clientWidth : 360) - 48; let fs = parseFloat(getComputedStyle(el).fontSize) || 100, n = 0;
+    while (el.scrollWidth > avail && fs > 24 && n++ < 25) { fs *= .92; el.style.fontSize = fs + "px"; } el.textContent = "0"; } (function f(t: number) { const k = Math.min(1, (t - t0) / ms), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = v.toLocaleString("he-IL"); if (k < 1 && Math.random() < .3) sfx("tick"); if (k < 1) requestAnimationFrame(f); else { sfx("land"); burst(el as HTMLElement); if (!RM()) el.animate([{ transform: "scale(1)" }, { transform: "scale(1.16)", filter: "drop-shadow(0 0 18px #fff8)" }, { transform: "scale(1)" }], { duration: 380, easing: "cubic-bezier(.2,1.5,.35,1)" }); } })(t0); }
 const RM = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
 /** a hit you feel: the stage shakes and the screen flashes */
 function impact(power = 1) {
@@ -2512,6 +2515,7 @@ canvas.pw-fx{position:absolute;inset:0;z-index:15;pointer-events:none;width:100%
 .pw-ph .row{display:flex;gap:10px;z-index:12}
 @media (max-height:700px){.pw-ph .st.xl{font-size:118px}.pw-ph .st.l{font-size:82px}.pw-ph .st.m{font-size:56px}.pw-ph .slide{gap:9px;padding-top:88px}}
 /* ===== CINEMA: one film look for the whole summary ===== */
+.pw-ph .num{direction:ltr;unicode-bidi:isolate}
 /* smoothness first: no live blur, no backdrop blur, no blend modes; only transform and opacity move */
 .pw-ph *,.pw-ph *::before,.pw-ph *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .pw-stage{will-change:transform}
