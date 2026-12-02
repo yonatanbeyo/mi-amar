@@ -87,10 +87,13 @@ function drawGifts() {
 }
 async function newGift() {
   const n = Math.max(1, Math.min(500, Number(($("#gn") as HTMLSelectElement).value) || 1)), note = ($("#gnote") as HTMLInputElement).value.trim().slice(0, 60);
-  let code = ""; for (let i = 0; i < 8; i++) { code = String(Math.floor(1e7 + Math.random() * 9e7)); if (!gifts.some(([c]) => c === code)) break; }
-  try { await update(ref(db), { [`gifts/${code}`]: { left: n, n, note, t: serverTimestamp() } }); ($("#gnote") as HTMLInputElement).value = "";
-    $("#gnew").innerHTML = `<span>הקוד החדש:</span><b class="code" dir="ltr">${code.slice(0, 4)} ${code.slice(4)}</b><button class="ghost" id="gcopy">העתקה</button>`; $("#gnew").hidden = false;
-    $("#gcopy").onclick = () => navigator.clipboard?.writeText(code).then(() => toast("הקוד הועתק ✓"), () => toast(code)); }
+  const many = Math.max(1, Math.min(50, Number(($("#gk") as HTMLSelectElement).value) || 1)), codes: string[] = [], upd: Record<string, unknown> = {};
+  while (codes.length < many) { const c = String(Math.floor(1e7 + Math.random() * 9e7)); if (!codes.includes(c) && !gifts.some(([x]) => x === c)) codes.push(c); }
+  codes.forEach((c) => (upd[`gifts/${c}`] = { left: n, n, note, t: serverTimestamp() }));
+  try { await update(ref(db), upd); ($("#gnote") as HTMLInputElement).value = "";
+    const txt = codes.join("\n");
+    $("#gnew").innerHTML = `<span>${many > 1 ? `${many} קודים חדשים, ${n === 1 ? "כל אחד לשימוש אחד" : `כל אחד ל־${n} שימושים`}:` : "הקוד החדש:"}</span><div class="gcodes">${codes.map((c) => `<b class="code" dir="ltr">${c.slice(0, 4)} ${c.slice(4)}</b>`).join("")}</div><button class="ghost" id="gcopy">${many > 1 ? "להעתיק את כולם" : "העתקה"}</button>`; $("#gnew").hidden = false;
+    $("#gcopy").onclick = () => navigator.clipboard?.writeText(txt).then(() => toast(many > 1 ? "כל הקודים הועתקו, כל אחד בשורה ✓" : "הקוד הועתק ✓"), () => toast(txt)); }
   catch (e) { fail(e); }
 }
 $("#gmake").onclick = newGift;

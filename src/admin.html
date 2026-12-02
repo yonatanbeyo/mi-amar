@@ -53,6 +53,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #5fb4
 .gform select,.gform input{font:inherit;font-size:1rem;padding:10px;border-radius:12px;border:2px solid #3a2f66;background:#2a1f55;color:#fff}
 .gnew{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#3fe0b022;border:2px solid #3fe0b0;border-radius:14px;padding:10px 12px}
 .gnew .code{color:#3fe0b0}
+.gcodes{display:flex;flex-wrap:wrap;gap:6px 14px;width:100%}.gcodes .code{font-size:1.6rem}
 #glist{display:grid;gap:8px}
 .row.g{border-color:#7b5cff}.row.g.done{opacity:.55}
 .foot{margin-top:16px;color:#b4a9d6;font-size:.85rem;line-height:1.6}
@@ -78,7 +79,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #5fb4
     <h2>🎁 קודי מתנה</h2>
     <p class="dim">קוד של 8 ספרות שפותח את הפרימיום לקבוצה בלי תשלום. מקלידים אותו באתר בקישור "יש לי קוד מתנה" (בחלון התשלום ובשקופית המחיר בסיכום). כל קבוצה שנפתחת לוקחת שימוש אחד.</p>
     <div class="gform">
-      <label>כמה שימושים<select id="gn"><option value="1">1</option><option value="5">5</option><option value="10">10</option><option value="50">50</option><option value="200">200</option></select></label>
+      <label>כמה קודים<select id="gk"><option value="1">1</option><option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="50">50</option></select></label>
+      <label>שימושים לכל קוד<select id="gn"><option value="1">1</option><option value="5">5</option><option value="10">10</option><option value="50">50</option><option value="200">200</option></select></label>
       <label class="grow">על מה הקוד (רק בשבילך)<input id="gnote" maxlength="60" placeholder="למשל: הגרלה בטיקטוק, סרטונים"></label>
       <button id="gmake" type="button">קוד חדש</button>
     </div>
@@ -89,7 +91,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #5fb4
   <p class="foot">איך מאשרים: פותחים את ביט, מוצאים העברה בסכום שכתוב למעלה ובשורה של הקוד, עם הקוד בשדה הסיבה, ולוחצים "אשר". הפרימיום נפתח מיד לכל מי שמשחק עם הצ'אט הזה, גם באמצע משחק. אחר כך מוציאים קבלה במורנינג ומסמנים "הוצאתי קבלה".<br><button class="ghost" id="notif" style="margin-top:8px">להפעיל התראה על תשלום חדש</button></p>
 </section>
 <div id="toast" role="status"></div>
-<script src="config.js?v=7"></script>
-<script src="admin.js?v=7"></script>
+<script src="config.js?v=8"></script>
+<script src="admin.js?v=8"></script>
 </body>
 </html>
