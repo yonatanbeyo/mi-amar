@@ -146,7 +146,7 @@ function watchUnlock() {
     P.unwatch = onValue(ref(d, `unlocks/${k}`), (s) => {
       if (!s.exists() || P.key !== k) return;
       const list = store.get("pm_on", []) as string[]; if (!list.includes(k)) { list.push(k); store.set("pm_on", list.slice(-30)); }
-      if (!P.on) { P.on = true; const mine = !!buyRoot || P.gift || (store.get("pm_sent", []) as string[]).includes(k); if (P.gift) bump("pm_gift"); else if (mine) bump("pm_unlocked"); P.gift = false;
+      if (!P.on) { P.on = true; const mine = !!buyRoot || P.gift || (store.get("pm_sent", []) as string[]).includes(k); if (P.gift) bump("pm_gift"); else if (mine) { bump("pm_unlocked"); try { const sr = localStorage.getItem("hw_src"); if (sr) bump("hw_buy_" + sr); } catch {} } P.gift = false;
         if (mine) notifyOpen();
         if (buyRoot) closeBuy(true); else ceremony(inGame(), mine ? "paid" : "group"); emit("unlock"); }
     }, () => {});
@@ -919,7 +919,7 @@ function awardsOf(D: any) {
   if (D.pair) add("💍", D.pair.a.map(plainName).join(" ו"), "הזוג של הקבוצה", `${fmt(D.pair.n)} תשובות תוך שתי דקות`, 1);
   if (D.owl) add("🦉", D.owl.who, "ינשוף הלילה", `${fmt(D.owl.n)} הודעות בין חצות לחמש`);
   if (D.missing) add("🕵️", D.missing.who, "נעלם מקצועי", `${fmt(D.missing.days)} ימים בלי מילה`, 1);
-  if (D.crush) add("😍", D.crush.a, `מת על ${plainName(D.crush.b)}`, `${Math.round(D.crush.share * 100)}% מהתשובות שלו`, 1, "מת על מישהו פה");
+  if (D.crush) add("😍", D.crush.a, `מאוהב/ת ב${plainName(D.crush.b)}`, `${Math.round(D.crush.share * 100)}% מהתשובות שלו`, 1, "מאוהב/ת במישהו פה");
   if (D.fan) add("🤡", D.fan.b, "הקומיקאי של הקבוצה", `הצחיק ${fmt(D.fan.n)} פעמים`, 1);
   if (D.fast) add("⚡", D.fast.who, "עונה לפני שכתבו", `עונה תוך ${fmt(D.fast.s)} שניות`);
   if (D.voice && D.voice[1] >= 3) add("🎙️", D.voice[0], "פודקאסטר לא רשמי", `${fmt(D.voice[1])} הקלטות`);
@@ -1020,14 +1020,13 @@ function build() {
   // the cold open: a few seconds that feel like the start of a film
   { const pool = P.msgs.filter((m: any) => m.text && !m.media && m.text.length >= 6 && m.text.length <= 42), feed: string[] = [];
     for (let i = 0; i < 26 && pool.length; i++) { const m: any = pool[Math.floor(Math.random() * pool.length)]; feed.push(`<span><b>${nm(m.author)}</b> ${esc(m.text)}</span>`); }
-    S.push({ k: "cold", free: 1, cold: 1, bg: "#050309", band: "#050309", bt: "120%", dur: 6400, html: `
+    S.push({ k: "cold", free: 1, cold: 1, bg: "#050309", band: "#050309", bt: "120%", dur: 3700, html: `
     <div class="cold"><div class="lb t"></div><div class="lb b"></div>
       <div class="c-feed"><div>${feed.join("")}${feed.join("")}</div></div>
-      <p class="c1">בובי מציג</p>
       <div class="c-cnt"><b id="pc0">0</b><small>הודעות נסרקו</small></div>
       <div class="c-title" dir="ltr"><small>WhatsApp</small><b>Wrapped</b><em>${D.year}</em><i class="c-sweep"></i></div>
-    </div>`, enter() { sfx("drone"); later(() => count("#pc0", D.total, 1600), 1700); later(() => sfx("rise"), 3000); hit(3700, "boom"); later(() => confetti(40, ["#fff", "#ffd23f"]), 3750); } }); }
-  S.push({ ...chapter("פרק ראשון", "השנה במספרים", "#ffd23f"), free: 1, k: "ch1" });
+    </div>`, enter() { sfx("drone"); later(() => count("#pc0", D.total, 950), 250); later(() => sfx("rise"), 900); hit(1600, "boom"); later(() => confetti(40, ["#fff", "#ffd23f"]), 1650); } }); }
+  if (P.on) S.push({ ...chapter("פרק ראשון", "השנה במספרים", "#ffd23f"), free: 1, k: "ch1" });
   S.push({ k: "intro", free: 1, bg: "#3b2a8f", band: "#7b5cff", bt: "58%", dur: 5600, html: `
     <div class="lbl r" style="--d:.1s">${fmt(D.days)} ימים, ${fmt(D.people.length)} אנשים, צ'אט אחד</div>
     <div class="yr3"><div class="st xl w" style="--c:var(--pw-yellow)">${[...String(D.year)].map((c, k) => `<span class="dg" style="--k:${k}">${c}</span>`).join("")}</div><i class="flare"></i></div>
@@ -1051,7 +1050,7 @@ function build() {
     <div class="opts r" style="--d:.7s" id="popts">${opts4.map((o: string) => `<button class="pw-opt" data-w="${o === p0[0] ? 1 : 0}">${nm(o)}</button>`).join("")}</div>
     <div class="race" id="prace" hidden></div><p class="sub" id="pgres" style="min-height:48px"></p>`,
     enter() { hit(200); W.root.querySelectorAll(".pw-opt").forEach((b: HTMLButtonElement) => (b.onclick = (e) => { e.stopPropagation(); answer(b); })); } });
-  const cliff = D.crush ? { t: "מי מת על מי 😍", a: D.crush.a, mid: "עונה הכי הרבה ל", b: D.crush.b, n: Math.round(D.crush.share * 100), u: "אחוז מכל התשובות. וזה לא הדדי. 💔" }
+  const cliff = D.crush ? { t: "מי מאוהב במי 😍", a: D.crush.a, mid: "עונה הכי הרבה ל", b: D.crush.b, n: Math.round(D.crush.share * 100), u: "אחוז מכל התשובות. וזה לא הדדי. 💔" }
     : D.ignore ? { t: "מי מתעלם ממי 🙄", a: D.ignore.a, mid: "ענה ל", b: D.ignore.b, n: D.ignore.n, u: `פעמים כל השנה. ולשאר הקבוצה ${fmt(D.ignore.others)}.` }
     : D.mention ? { t: "מי מדבר על מי 👀", a: D.mention.from, mid: "הזכיר/ה את השם של", b: D.mention.to, n: D.mention.n, u: "פעמים. יותר מכל אחד אחר." }
     : D.duo ? { t: "השיחה הסודית של הלילה 🌙", a: D.duo.a[0], mid: "ו", b: D.duo.a[1], n: D.duo.n, u: "הודעות באמצע הלילה. רק שניהם." }
@@ -1256,7 +1255,7 @@ function build() {
     <p class="lead r" style="--d:1.6s">כולם ראו. כולם התעלמו. 💀</p>`,
     enter() { later(() => sfx("sad"), 700); hit(800, "boom"); } }); }
   if (D.crush) { const c = D.crush, pc = Math.round(c.share * 100), pb = Math.round(c.back * 100); premium.splice(2, 0, { bg: "#7a0f3d", band: "#c81e5a", bt: "58%", dur: 9000, html: `
-    <div class="lbl r">מי מת על מי 😍</div>
+    <div class="lbl r">מי מאוהב במי 😍</div>
     <div class="duo"><div class="av drop" style="--d:.2s;background:var(--pw-pink);--rot:-6deg">${esc([...plainName(c.a)][0])}</div><div class="heart">💘</div><div class="av drop" style="--d:.45s;background:var(--pw-yellow);--rot:6deg">${esc([...plainName(c.b)][0])}</div></div>
     <div class="st ${big(c.a)} w slap" style="--d:.9s;--c:var(--pw-yellow)">${nm(c.a)}</div>
     <p class="lead r" style="--d:1.2s">מכל מי שבקבוצה, עונה הכי הרבה ל${nm(c.b)}</p>
@@ -1323,9 +1322,10 @@ function build() {
   premium.push({ k: "end", last: 1, bg: "#3b2a8f", band: "#7b5cff", bt: "40%", dur: 0, html: `
     <div class="st m w slap" style="--d:.1s;--c:var(--pw-yellow)">הפרסים של ${D.year}</div>
     <div class="fin z" style="--d:.4s;--rot:-1deg"><div class="awards">${aw.map((a) => `<div class="aw${!P.on && a[4] ? " lk" : ""}"><em>${a[0]}</em><b>${!P.on && a[4] ? "🔒 ???" : nm(a[1])}</b><span>${esc(!P.on && a[4] && a[5] ? a[5] : a[2])}</span></div>`).join("")}</div>${P.on ? "" : `<div class="wmk">מי אמר את זה?</div>`}</div>
+    ${shareBtn("end", .7)}
     <div class="row r" style="--d:.8s"><button class="pw-btn" id="psave">📲 שמירה לסטורי</button><button class="pw-btn alt" id="pagain">↻ מההתחלה</button></div>
     <p class="small r" style="--d:1s">${P.on ? "נשמר נקי, בלי סימן מים." : "בחינם נשמר עם סימן מים. בפרימיום נקי לגמרי."}</p>`,
-    enter() { bump(P.on ? "wrapped_end" : "wrapped_end_free"); hit(100); later(() => { sfx("ding"); confetti(200); }, 500); W.root.querySelector("#psave").onclick = (e: Event) => { e.stopPropagation(); sfx("pop"); saveStory(); }; W.root.querySelector("#pagain").onclick = (e: Event) => { e.stopPropagation(); bump("wr_again"); W.seenK = new Set(); go(0); }; } });
+    enter() { bump(P.on ? "wrapped_end" : "wrapped_end_free"); hit(100); later(() => { sfx("ding"); confetti(200); }, 500); W.root.querySelector("#psave").onclick = (e: Event) => { e.stopPropagation(); sfx("pop"); saveStory(); }; W.root.querySelector("#pagain").onclick = (e: Event) => { e.stopPropagation(); bump("wr_again"); W.seenK = new Set(); go(0); }; bindShare(); } });
   // chapter cards: the story is told like a film in parts
   { const n = premium.length - 1, at = [0, Math.round(n / 3), Math.round((2 * n) / 3), n], names = [["פרק שני", "הרכילות"], ["פרק שלישי", "הדמויות"], ["פרק רביעי", "הלילות והשתיקות"], ["הגמר", "הפרסים"]];
     for (let k = at.length - 1; k >= 0; k--) premium.splice(at[k], 0, chapter(names[k][0], names[k][1], ["#ff3d7f", "#ffd23f", "#5fb4ff", "#ffd23f"][k])); }
@@ -1338,6 +1338,17 @@ function build() {
 // a purchase in the middle of the story: rebuild and continue right after the free part
 on((e) => { if (e === "unlock" && W) { bump("wr_unlocked"); const at = W.free.filter((s: any) => !s.lock && !s.trailer).length; build(); go(Math.min(at, W.slides.length - 1)); toastW("נפתח לכל הקבוצה! 🎉"); confetti(200); } });
 
+/** the group sees its own summary: a ready WhatsApp message with the top talker, and a link that tells us it came from a share */
+async function shareWr(where: string) {
+  const D = W && W.D; if (!D) return; bump("wr_share"); bump("wr_share_" + where);
+  const top = D.people[0], g = P.name ? `של ${plainName(P.name)} ` : "";
+  const txt = `בובי עבר על כל הצ'אט ${g}😂\n👑 החפרן/ית של ${D.year}: ${plainName(top[0])}, ${fmt(top[1])} הודעות\n💬 בסך הכל ${fmt(D.total)} הודעות השנה\n\nמה יוצא לקבוצה שלכם? 👇\nhttps://mi-amar.co.il/?r=wa`;
+  W.timers.forEach(clearTimeout); const s = W.slides[W.cur]; if (s) s.dur = 0;
+  try { if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) { await navigator.share({ text: txt }); return; } } catch (e: any) { if (e && e.name === "AbortError") return; }
+  window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener");
+}
+const shareBtn = (where: string, d = 0) => `<button class="pw-wa${d ? " r" : ""}" ${d ? `style="--d:${d}s"` : ""} data-share="${where}">💬 לשלוח לקבוצה</button>`;
+const bindShare = () => W.root.querySelectorAll("[data-share]").forEach((b: HTMLElement) => (b.onclick = (e) => { e.stopPropagation(); sfx("pop"); shareWr(b.dataset.share!); }));
 function answer(b: HTMLButtonElement) {
   const s = W.slides[W.cur]; if (s.answered) return; s.answered = 1; const right = b.dataset.w === "1", D = W.D;
   W.root.querySelectorAll(".pw-opt").forEach((o: HTMLButtonElement) => { o.disabled = true; if (o.dataset.w === "1") o.classList.add("win"); else if (o === b) o.classList.add("lose"); });
@@ -1352,8 +1363,8 @@ function answer(b: HTMLButtonElement) {
         ${T.slice(3).length ? `<div class="rest">${T.slice(3).map((t: any, k: number) => `<span>${k + 4}. ${esc(plainName(t[0]))} · ${fmt(t[1])}</span>`).join("")}</div>` : ""}`;
       sfx("rise"); later(() => { sfx("boom"); confetti(140); vib([30, 40, 60]); }, 1500); }, 300);
     const gap = D.people[1] ? D.people[0][1] - D.people[1][1] : 0, w = plainName(D.people[0][0]);
-    W.root.querySelector("#pgres").innerHTML = right ? `<b>בול!</b> אתם מכירים את החפרן שלכם.${gap ? ` ${esc(w)} ניצח/ה בהפרש של ${fmt(gap)} הודעות.` : ""}` : `<b>לא!</b> זה ${esc(w)}.${gap && gap < D.people[0][1] * .1 ? " אבל היה צמוד." : ""}`;
-    s.dur = 5500; W.t0 = performance.now();
+    W.root.querySelector("#pgres").innerHTML = (right ? `<b>בול!</b> אתם מכירים את החפרן שלכם.${gap ? ` ${esc(w)} ניצח/ה בהפרש של ${fmt(gap)} הודעות.` : ""}` : `<b>לא!</b> זה ${esc(w)}.${gap && gap < D.people[0][1] * .1 ? " אבל היה צמוד." : ""}`) + `<br>${shareBtn("guess")}`;
+    bindShare(); s.dur = 7500; W.t0 = performance.now();
   }, 900);
 }
 function go(i: number) {
@@ -1539,7 +1550,7 @@ function chapter(k: string, t: string, c: string) {
 function teasers(D: any) {
   const nm = (n: string) => `<span class="bl">${esc(plainName(n))}</span>`, T: { e: string; t: string; w: string; v?: string; c: string }[] = [];
   if (D.stick && D.stick[1] >= 5) T.push({ e: "👑", t: "מלך הסטיקרים", w: nm(D.stick[0]), v: `${fmt(D.stick[1])} סטיקרים`, c: "#ffa928" });
-  if (D.crush) T.push({ e: "😍", t: "מי מת על מי", w: `${nm(D.crush.a)} ← ${nm(D.crush.b)}`, v: `${Math.round(D.crush.share * 100)}% מהתשובות`, c: "#ff3d7f" });
+  if (D.crush) T.push({ e: "😍", t: "מי מאוהב במי", w: `${nm(D.crush.a)} ← ${nm(D.crush.b)}`, v: `${Math.round(D.crush.share * 100)}% מהתשובות`, c: "#ff3d7f" });
   if (D.night) T.push({ e: "🌙", t: "ההודעה של 3 בלילה", w: nm(D.night.msgs[0].a), v: `נשלחה ב־${new Date(D.night.ts).toTimeString().slice(0, 5)}`, c: "#5fb4ff" });
   if (D.pair && D.pair.n >= 10) T.push({ e: "💍", t: "הזוג של הקבוצה", w: `${nm(D.pair.a[0])} ו${nm(D.pair.a[1])}`, v: `${fmt(D.pair.n)} תשובות מהירות`, c: "#ff9fc8" });
   if (D.ignore) T.push({ e: "🙄", t: "מי מתעלם ממי", w: `${nm(D.ignore.a)} ← ${nm(D.ignore.b)}`, v: `רק ${fmt(D.ignore.n)} תשובות כל השנה`, c: "#3fe0b0" });
@@ -1822,7 +1833,7 @@ export function scan() {
   const D = P.wrapped, nm = plainName, F: { e: string; t: string; v: string; free?: boolean }[] = [];
   if (D.people[0]) F.push({ e: "👑", t: "החפרן של הקבוצה", v: `${nm(D.people[0][0])} · ${fmt(D.people[0][1])} הודעות`, free: true });
   if (D.day && D.day.n) F.push({ e: "📅", t: "היום הכי מטורף בקבוצה", v: `${D.day.d}.${D.day.m} · ${fmt(D.day.n)} הודעות ביום אחד`, free: true });
-  if (D.crush) F.push({ e: "😍", t: "מי מת על מי", v: `${nm(D.crush.a)} ← ${nm(D.crush.b)}` });
+  if (D.crush) F.push({ e: "😍", t: "מי מאוהב במי", v: `${nm(D.crush.a)} ← ${nm(D.crush.b)}` });
   if (D.ignore) F.push({ e: "🙄", t: "מי מתעלם ממי", v: `${nm(D.ignore.a)} מתעלם מ${nm(D.ignore.b)}` });
   if (D.mention) F.push({ e: "👀", t: "מי מדבר על מי מאחורי הגב", v: `${nm(D.mention.from)} על ${nm(D.mention.to)}` });
   if (D.deleted) F.push({ e: "🗑️", t: `מי מחק ${fmt(D.deleted[1])} הודעות`, v: nm(D.deleted[0]) });
@@ -1907,7 +1918,7 @@ export function teaserHtml() {
 function secretRows() {
   const D = hasWrapped() ? P.wrapped : null, rows: string[] = [];
   if (D) {
-    if (D.crush) rows.push(`<li>😍 <span>מישהו פה מת על מישהו: ${Math.round(D.crush.share * 100)}% מהתשובות שלו הולכות לאותו אחד. ${blur(plainName(D.crush.a) + " ← " + plainName(D.crush.b))}</span></li>`);
+    if (D.crush) rows.push(`<li>😍 <span>מישהו פה מאוהב במישהו: ${Math.round(D.crush.share * 100)}% מהתשובות שלו הולכות לאותו אחד. ${blur(plainName(D.crush.a) + " ← " + plainName(D.crush.b))}</span></li>`);
     if (D.ignore) rows.push(`<li>🙄 <span>מישהו מתעלם ממישהו: ענה לו רק ${fmt(D.ignore.n)} פעמים כל השנה, ולשאר ${fmt(D.ignore.others)}. ${blur(plainName(D.ignore.a) + " ← " + plainName(D.ignore.b))}</span></li>`);
     if (D.mention) rows.push(`<li>👀 <span>מישהו בקבוצה מזכיר את השם של ${blur(plainName(D.mention.to))} יותר מכל אחד אחר. ${fmt(D.mention.n)} פעמים.</span></li>`);
     if (D.duo) rows.push(`<li>🌙 <span>שניים דיברו לבד ${fmt(D.duo.n)} הודעות באמצע הלילה: ${blur(plainName(D.duo.a[0]) + " ו" + plainName(D.duo.a[1]))}</span></li>`);
@@ -2007,7 +2018,7 @@ export function midHtml(idx: number, total: number) {
   if (P.midCache && P.midCache[0] === P.key + ":" + idx) return P.midCache[1]; // the same reveal drawn again
   const seen = store.get("pm_mid", []) as string[]; if (seen.includes(P.key)) return "";
   seen.push(P.key); store.set("pm_mid", seen.slice(-30)); bump("pm_mid_seen");
-  const D = P.wrapped, line = D.ignore ? `מישהו פה ענה ל${blur(plainName(D.ignore.b))} רק <b>${fmt(D.ignore.n)}</b> פעמים כל השנה` : D.crush ? `מישהו פה מת על ${blur(plainName(D.crush.b))}` : D.mention ? `מישהו פה הזכיר את השם של ${blur(plainName(D.mention.to))} <b>${fmt(D.mention.n)}</b> פעמים השנה` : D.night ? `מישהו כתב פה משהו ב־${new Date(D.night.ts).toTimeString().slice(0, 5)} בלילה` : `בובי מצא סודות שלא נכנסו למשחק`;
+  const D = P.wrapped, line = D.ignore ? `מישהו פה ענה ל${blur(plainName(D.ignore.b))} רק <b>${fmt(D.ignore.n)}</b> פעמים כל השנה` : D.crush ? `מישהו פה מאוהב/ת ב${blur(plainName(D.crush.b))}` : D.mention ? `מישהו פה הזכיר את השם של ${blur(plainName(D.mention.to))} <b>${fmt(D.mention.n)}</b> פעמים השנה` : D.night ? `מישהו כתב פה משהו ב־${new Date(D.night.ts).toTimeString().slice(0, 5)} בלילה` : `בובי מצא סודות שלא נכנסו למשחק`;
   const html = `<div class="pmx-mid"><span>🔒</span><p><b>חצי משחק עבר.</b> ${line}. מי? זה בפרימיום.</p><button id="pm-buy-mid">להציץ</button></div>`;
   P.midCache = [P.key + ":" + idx, html]; return html;
 }
@@ -2358,21 +2369,21 @@ const WCSS = BUD_CSS + `/* the year summary */
 @keyframes pwLb{to{transform:scaleY(1)}}
 .pw-ph .cold .c1{position:absolute;top:40%;margin:0;font-size:15px;letter-spacing:.5em;font-weight:700;color:#fff;opacity:0;animation:pwC1 1.25s ease .3s forwards}
 @keyframes pwC1{0%{opacity:0;letter-spacing:.9em}35%,70%{opacity:.9;letter-spacing:.5em}100%{opacity:0}}
-.pw-ph .cold .c-feed{position:absolute;inset:0;overflow:hidden;opacity:0;animation:pwFeedIn 2.2s ease 1.6s forwards;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
-.pw-ph .cold .c-feed>div{display:flex;flex-direction:column;gap:9px;align-items:center;padding-top:20%;animation:pwFeed 2.2s linear 1.6s forwards}
+.pw-ph .cold .c-feed{position:absolute;inset:0;overflow:hidden;opacity:0;animation:pwFeedIn 1.5s ease .15s forwards;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.pw-ph .cold .c-feed>div{display:flex;flex-direction:column;gap:9px;align-items:center;padding-top:20%;animation:pwFeed 1.5s linear .15s forwards}
 .pw-ph .cold .c-feed span{font-size:14px;color:#fff;background:#ffffff14;border-radius:12px;padding:5px 10px;max-width:80%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.75}
 .pw-ph .cold .c-feed b{color:#1ed760;font-weight:700}
 @keyframes pwFeedIn{0%{opacity:0}15%,80%{opacity:.4}100%{opacity:0}}
 @keyframes pwFeed{to{transform:translateY(-55%)}}
-.pw-ph .cold .c-cnt{position:absolute;top:40%;display:grid;justify-items:center;padding:28px 60px;background:radial-gradient(closest-side,#050309 55%,#05030900);opacity:0;animation:pwCnt 2.05s ease 1.6s forwards;z-index:2}
+.pw-ph .cold .c-cnt{position:absolute;top:40%;display:grid;justify-items:center;padding:28px 60px;background:radial-gradient(closest-side,#050309 55%,#05030900);opacity:0;animation:pwCnt 1.4s ease .2s forwards;z-index:2}
 .pw-ph .cold .c-cnt b{font-size:64px;font-weight:900;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 30px #ffffff55}
 .pw-ph .cold .c-cnt small{font-size:14px;letter-spacing:.2em;opacity:.7}
 @keyframes pwCnt{0%{opacity:0;transform:scale(.9)}15%,85%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.4)}}
-.pw-ph .cold .c-title{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;line-height:.9;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;opacity:0;animation:pwTitle .9s cubic-bezier(.2,1.4,.35,1) 3.7s forwards;overflow:hidden;padding:6px 10px}
+.pw-ph .cold .c-title{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;line-height:.9;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;opacity:0;animation:pwTitle .9s cubic-bezier(.2,1.4,.35,1) 1.6s forwards;overflow:hidden;padding:6px 10px}
 .pw-ph .cold .c-title small{font-size:22px;font-weight:800;color:#1ed760}
 .pw-ph .cold .c-title b{font-size:76px;font-weight:900;letter-spacing:-.055em;background:linear-gradient(95deg,#fff 30%,#ffd23f 70%,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent}
 .pw-ph .cold .c-title em{font-style:normal;font-size:58px;font-weight:900;letter-spacing:-.05em;color:#fff}
-.pw-ph .cold .c-sweep{position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffffcc 50%,transparent 65%);transform:translateX(-120%);animation:pwSweep 1s ease 4.3s forwards;mix-blend-mode:overlay}
+.pw-ph .cold .c-sweep{position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffffcc 50%,transparent 65%);transform:translateX(-120%);animation:pwSweep 1s ease 2.2s forwards;mix-blend-mode:overlay}
 @keyframes pwTitle{0%{opacity:0;transform:scale(2.2)}60%{opacity:1}100%{opacity:1;transform:none}}
 @keyframes pwSweep{to{transform:translateX(120%)}}
 @media (prefers-reduced-motion:reduce){.pw-grain{animation:none}.pw-ph .cold *{animation-duration:.01s!important;animation-delay:0s!important}}
@@ -2450,6 +2461,8 @@ canvas.pw-fx{position:absolute;inset:0;z-index:15;pointer-events:none;width:100%
 .pw-ph .peek div{aspect-ratio:9/12;border-radius:12px;border:3px solid var(--pw-ink);display:grid;place-items:center;font-size:28px;filter:blur(2.5px) saturate(1.3)}
 .pw-ph .cliff{position:relative;width:100%;max-width:320px;box-sizing:border-box;background:#c81e5a;border:3.5px solid var(--pw-ink);border-radius:22px;padding:16px 14px 14px;display:grid;gap:4px;justify-items:center;box-shadow:0 7px 0 var(--pw-ink);transform:rotate(-1.5deg)}
 .pw-ph .pw-gift{font:inherit;font-weight:600;font-size:13px;color:#c9c1ef;background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px}
+.pw-ph .pw-wa{display:inline-flex;align-items:center;gap:8px;font:inherit;font-family:"Rubik",sans-serif;font-weight:800;font-size:16px;color:#fff;background:#25d366;border:0;border-radius:999px;padding:11px 20px;margin:10px auto 0;cursor:pointer;box-shadow:0 8px 24px -8px #25d366aa}
+.pw-ph .pw-wa:active{transform:scale(.97)}
 .pw-ph .pw-ask{font:inherit;font-weight:700;font-size:14px;color:#fff;background:#ffffff1f;border:2px solid #ffffff55;border-radius:14px;padding:9px 14px;cursor:pointer;margin-top:2px}
 .pw-ph .dgt small{font-size:12px;opacity:.85}
 .pw-ph .dgt{font-size:15px;font-weight:700;background:#ffffff14;border:1.5px solid #ffffff30;border-radius:14px;padding:8px 12px}.pw-ph .dgt .bl{display:inline-block;filter:blur(6px);color:var(--pw-yellow);user-select:none;-webkit-user-select:none}

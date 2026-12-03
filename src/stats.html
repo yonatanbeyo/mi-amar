@@ -188,12 +188,21 @@ table.ab{width:100%;border-collapse:collapse;font-size:.88rem}table.ab th,table.
   </details>
 
   <details class="sec" open>
+    <summary><h2>🧭 מאיפה מגיעים, ומי מביא עוד אנשים</h2><span class="peek" id="pkSrc"></span><span class="chev" aria-hidden="true">▾</span></summary>
+    <div class="sec-body">
+      <div class="blk"><h3>"איך הגעתם אלינו?"</h3><p class="note">שאלה של לחיצה אחת בדף הבית, פעם אחת לכל טלפון. כאן רואים לא רק כמה הגיעו מכל מקום, אלא כמה מהם העלו צ'אט וכמה קנו. נספר מ־3.12.</p><div id="srcT"></div></div>
+      <div class="blk"><h3>📤 שיתוף לקבוצה מתוך הסיכום</h3><p class="note">הכפתור הירוק אחרי ניחוש החפרן ובסוף הסיכום. כל לחיצה שולחת לקבוצה הודעה עם החפרן וקישור. "הגיעו מקישור ששותף" הם מי שנכנסו מהקישור הזה.</p><div class="kv" id="shareKv"></div></div>
+      <div class="blk"><h3>📖 המדריך לייצוא הצ'אט</h3><p class="note">מופיע למי שלוחץ על כרטיס הסיכום ועוד לא העלה צ'אט אף פעם.</p><div class="funnel" id="fEx"></div></div>
+    </div>
+  </details>
+
+  <details class="sec" open>
     <summary><h2>📊 סיכום השנה (WhatsApp Wrapped)</h2><span class="peek" id="pkWr"></span><span class="chev" aria-hidden="true">▾</span></summary>
     <div class="sec-body">
       <div class="blk"><h3>המסע בתוך הסיכום</h3><p class="note">מהכניסה לסיכום ועד הקנייה. כל שלב נספר פעם אחת לכל פתיחה של הסיכום. נספר מ־2.12.</p><div class="funnel" id="fWr"></div></div>
       <div class="blk"><h3>🚪 איפה סגרו את הסיכום</h3><p class="note">באיזו שקופית לחצו על ✕.</p><div class="rows" id="wrClose"></div></div>
       <div class="blk"><h3>🚀 מאיפה נכנסו לסיכום</h3><div class="rows" id="wrFrom"></div></div>
-      <div class="blk"><h3>🧪 בדיקה: "מי מת על מי" מול "מי מאוהב במי"</h3><p class="note">חצי מהטלפונים רואים בכרטיס בדף הבית נוסח אחד וחצי את השני. מה שמנצח הוא מה שמביא יותר העלאות מתוך מי שראה. נספר מ־2.12.</p><div id="abCr"></div></div>
+      <div class="blk"><h3>🧪 בדיקה: "מי מת על מי" מול "מי מאוהב במי" (הסתיימה ב־3.12)</h3><p class="note">"מי מאוהב במי" ניצח, ומ־3.12 כולם רואים אותו. הטבלה נשארת בשביל התוצאה.</p><div id="abCr"></div></div>
       <div class="blk"><h3>⏱️ כמה זמן נשארו בסיכום</h3><div class="rows" id="wrTime"></div></div>
       <div class="blk"><h3>עוד</h3><div class="kv" id="pmWrap"></div></div>
     </div>
@@ -352,6 +361,13 @@ table.ab{width:100%;border-collapse:collapse;font-size:.88rem}table.ab th,table.
     const FROM = { pm_from_setup: "כרטיס במסך ההכנה", pm_from_wrapped: "שקופית הנעילה בסיכום", pm_from_end: "סוף המשחק", pm_from_end2: "סוף המשחק (סוד מטושטש)", pm_from_file: "תיק סודי נעול", pm_from_mid: "באמצע המשחק", pm_from_lobby: "מסך ההמתנה", pm_from_card: "התיק בטלפון של שחקן", pm_from_scan: "הסריקה של בובי", pm_from_pass: "דף הפרימיום", pm_from_pass_top: "דף הפרימיום (פס בבית)", pm_from_pass_home: "דף הפרימיום (כרטיס בבית)", pm_from_pass_strip: "דף הפרימיום (רצועה בהכנה)", pm_from_pass_panel: "דף הפרימיום (חלון בהכנה)", pm_from_pass_scan: "דף הפרימיום (מהסריקה)" };
     bars("pmFrom", Object.entries(t).filter(([k]) => k.startsWith("pm_from_")).sort((a, b) => b[1] - a[1]).map(([k, v]) => [FROM[k] || k.slice(8), v]), "var(--c-players)");
     bars("pmScan", [["ראו את הסריקה", g("pm_scan")], ["🎮 בחרו לשחק בחינם", g("pm_scan_play"), pct(g("pm_scan_play"), g("pm_scan"))], ["🔓 לחצו \"לפתוח את כולם\"", g("pm_scan_buy"), pct(g("pm_scan_buy"), g("pm_scan"))], ["לחצו על ממצא נעול", g("pm_scan_item"), pct(g("pm_scan_item"), g("pm_scan"))], ["דילגו", g("pm_scan_skip"), pct(g("pm_scan_skip"), g("pm_scan"))]], "var(--c-money)");
+    // where people come from, and who brings more people
+    { const SRC = [["tiktok", "🎵 טיקטוק"], ["insta", "📸 אינסטגרם"], ["friend", "👥 חבר שלח לי"], ["wa", "💬 קישור ששותף מסיכום"], ["google", "🔎 גוגל"], ["other", "❓ אחר"]];
+      const rows = SRC.map(([k, l]) => ({ l, a: g("hw_" + k), u: g("hw_up_" + k), b: g("hw_buy_" + k) })), all = rows.reduce((t, r) => t + r.a, 0);
+      $("srcT").innerHTML = `<table class="ab"><thead><tr><th>מאיפה</th><th>ענו</th><th>העלו צ'אט</th><th>קנו</th></tr></thead><tbody>${rows.sort((x, y) => y.a - x.a).map((r) => `<tr><td>${r.l}</td><td><b>${n(r.a)}</b> <small>${pct(r.a, all)}</small></td><td>${n(r.u)} <small>${pct(r.u, r.a)}</small></td><td>${n(r.b)}</td></tr>`).join("")}</tbody></table><p class="note">ראו את השאלה: ${n(g("hw_seen"))} · ענו: ${n(all)} · דילגו: ${n(g("hw_skip"))}</p>`;
+      $("pkSrc").textContent = `${n(all)} ענו · ${n(g("wr_share"))} שיתופים`;
+      kv("shareKv", [["📤 לחצו \"לשלוח לקבוצה\"", n(g("wr_share"))], ["· אחרי ניחוש החפרן", n(g("wr_share_guess"))], ["· בסוף הסיכום", n(g("wr_share_end"))], ["🔗 הגיעו מקישור ששותף", n(g("ref_wa"))], ["🔎 לחצו בעמוד \"סיכום השנה\" שבנוי לגוגל", n(g("ref_lp"))], ["🎮 שחקנים שלחצו על \"סיכום השנה של הקבוצה שלי\" בסוף משחק", n(g("p_yr_cta"))]]);
+      funnel("fEx", [["ראו את המדריך", g("ex_guide_year")], ["לחצו \"יש לי את הקובץ\"", g("ex_guide_go")]], "var(--c-players)"); }
     // the year summary
     const fWr = [["פתחו את הסיכום", g("wr_open")], ["לחצו \"יאללה, תראה לנו\"", g("wr_go")], ["ראו את הפתיחה", g("wr_at_cold")], ["ראו כמה הודעות שלחו", g("wr_at_total")], ["הגיעו לניחוש החפרן", g("wr_at_guess")], ["ראו את הטעימה", g("wr_at_taste")], ["ראו את הקדימון", g("wr_at_trailer")], ["🔒 הגיעו לשקופית המחיר", g("wr_at_lock")], ["לחצו \"לפתוח לכולם\"", g("wr_buy_click")], ["💰 קנו מתוך הסיכום", g("wr_unlocked")]];
     funnel("fWr", fWr, "var(--c-money)");

@@ -4,8 +4,8 @@
 <script>(function(){try{if(location.hostname!=="mi-amar.pages.dev"&&location.hostname!=="www.mi-amar.co.il")return;var s=null;try{s=JSON.parse(sessionStorage.getItem("miamar")||"null")}catch(e){}if(s&&/^(lobby|play|mid|end|remote)$/.test(s.screen||""))return;location.replace("https://mi-amar.co.il"+location.pathname+location.search+location.hash)}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>מי אמר את זה? · משחק מסיבה מהצ'אט של הקבוצה</title>
-<meta name="description" content="מעלים את הצ'אט של הקבוצה מוואטסאפ, וכל אחד מנחש מהטלפון שלו מי כתב כל הודעה. משחק מסיבה בחינם.">
+<title>מי אמר את זה? · משחק מסיבה וסיכום השנה מהצ'אט של הקבוצה</title>
+<meta name="description" content="מעלים את הצ'אט של הקבוצה מוואטסאפ: משחק מסיבה שבו כל אחד מנחש מי כתב כל הודעה, וסיכום השנה של הקבוצה. מי הכי חופר, מי ער ב־3 בלילה ומי מאוהב במי.">
 <meta name="theme-color" content="#6a42ee">
 <meta property="og:title" content="מי אמר את זה? 🤔">
 <meta property="og:description" content="משחק מסיבה מהצ'אט של הקבוצה. כל אחד עונה מהטלפון שלו.">
@@ -352,6 +352,34 @@ details.guide .os-tabs { margin-bottom: 8px; }
 .host-cta .hc-bud { --bs: 64px; flex: none; }
 .host-cta .btn.big { width: 100%; }
 .a2hs-help { margin: 0; font-size: .86rem; line-height: 1.5; background: rgba(0,0,0,.2); border-radius: 12px; padding: 8px 10px; }
+.host-cta .hc-yr { width: 100%; background: #0d0a1c; color: #fff; border-color: #0d0a1c; }
+.host-cta .hc-yr small { display: block; font-family: "Varela Round", sans-serif; font-size: .8rem; font-weight: 600; opacity: .75; margin-top: 2px; }
+/* where did you hear about us: one tap, once per phone */
+.src-ask { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 12px 12px 10px; border-radius: 18px; border: 2px dashed rgba(127,127,160,.45); position: relative; }
+.src-ask b { font-size: .95rem; }
+.src-ask .src-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.src-ask .src-row button { font: inherit; font-size: .88rem; font-weight: 700; padding: 7px 12px; border-radius: 999px; border: 2px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
+.src-ask .src-row button:active { transform: scale(.96); }
+.src-ask .src-x { position: absolute; top: 4px; inset-inline-start: 6px; font: inherit; background: none; border: 0; color: inherit; opacity: .55; cursor: pointer; padding: 6px; }
+.src-ask.done { border-style: solid; }
+/* the export guide before the file picker */
+.exs { position: fixed; inset: 0; z-index: 80; display: grid; align-items: end; background: rgba(8,6,20,.6); animation: exsIn .2s ease-out; }
+.exs-c { background: #fff; color: #1d1636; border-radius: 26px 26px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 12px; max-width: 560px; width: 100%; margin: 0 auto; animation: exsUp .28s cubic-bezier(.23,1,.32,1); max-height: 92vh; overflow: auto; }
+.exs-c h3 { margin: 0; font-size: 1.25rem; line-height: 1.3; }
+.exs-c .exs-s { margin: -6px 0 0; font-size: .9rem; color: #5b5474; }
+.exs-c .os-tabs { display: flex; gap: 6px; }
+.exs-c .os-tabs button { flex: 1; font: inherit; font-weight: 700; padding: 8px; border-radius: 12px; border: 2px solid #1d1636; background: #fff; color: #1d1636; cursor: pointer; }
+.exs-c .os-tabs button[aria-selected="true"] { background: #1d1636; color: #fff; }
+.exs-c ol { margin: 0; padding: 0; list-style: none; counter-reset: ex; display: grid; gap: 8px; }
+.exs-c ol li { counter-increment: ex; display: flex; gap: 10px; align-items: flex-start; font-size: .95rem; line-height: 1.45; background: #f4f1ff; border-radius: 14px; padding: 9px 11px; }
+.exs-c ol li::before { content: counter(ex); flex: none; width: 24px; height: 24px; border-radius: 50%; background: #25d366; color: #fff; font-weight: 800; display: grid; place-items: center; font-size: .85rem; }
+.exs-c .exs-go { width: 100%; font: inherit; font-weight: 800; font-size: 1.08rem; padding: 14px; border-radius: 16px; border: 0; background: #1d1636; color: #fff; cursor: pointer; }
+.exs-c .exs-go:active { transform: scale(.98); }
+.exs-c .exs-x { font: inherit; background: none; border: 0; color: #5b5474; cursor: pointer; padding: 4px; }
+.exs-c .exs-lock { margin: 0; text-align: center; font-size: .82rem; color: #5b5474; }
+@keyframes exsIn { from { opacity: 0; } }
+@keyframes exsUp { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .exs, .exs-c { animation: none; } }
 /* ---------- WOW layer ---------- */
 /* each question type has its own accent; the whole room (aurora, timer, title) shifts to it */
 body { --accent: var(--yellow); --a1: #ff3d7f; --a2: #5fb4ff; --a3: #3fe0b0; }
@@ -1005,8 +1033,8 @@ body.yt-mini #ytmin { display: none; }
 <main class="wrap" id="app"></main>
 <div class="overlay" id="overlay" hidden></div>
 
-<script src="config.js?v=1796221689"></script>
-<script src="app.js?v=1796221689"></script>
+<script src="config.js?v=1796300711"></script>
+<script src="app.js?v=1796300711"></script>
 <script>
 (() => {
   const C = window.Chat;
@@ -2527,8 +2555,43 @@ ${samples}
     });
   }
   // December and January: the year summary gets its own way in, for people who came for the summary and not for a game
-  // a test: half the phones see "מי מת על מי", half "מי מאוהב במי". Each phone keeps its version
-  function abCrush() { let v = ""; try { v = localStorage.getItem("ab_crush") || ""; if (!v) { v = Math.random() < .5 ? "a" : "b"; localStorage.setItem("ab_crush", v); } } catch { v = "a"; } return v; }
+  // ---------- where did they hear about us? TikTok traffic shows up as Google, so we simply ask, once per phone
+  const SRC = [["tiktok", "טיקטוק"], ["insta", "אינסטגרם"], ["friend", "חבר שלח לי"], ["google", "חיפשתי בגוגל"], ["other", "אחר"]];
+  const srcGet = () => { try { return localStorage.getItem("hw_src") || ""; } catch { return ""; } };
+  const srcSet = (k) => { try { localStorage.setItem("hw_src", k); } catch {} };
+  // a link shared from a summary (?r=wa) already tells us: a friend sent it in WhatsApp
+  let SRC_NEW = false; if (/[?&]r=wa\b/.test(location.search) && !srcGet()) { srcSet("wa"); SRC_NEW = true; }
+  setTimeout(() => { try { if (/[?&]r=lp\b/.test(location.search)) NET.bump("ref_lp"); if (/[?&]r=wa\b/.test(location.search)) { NET.bump("ref_wa"); if (SRC_NEW) NET.bump("hw_wa"); } } catch {} }, 0);
+  function srcAskHtml() {
+    if (srcGet() || S.srcAsked) return "";
+    return `<section class="src-ask" id="src-ask"><button class="src-x" type="button" aria-label="דילוג">✕</button><b>שאלה קטנה: איך הגעתם אלינו? 🙏</b><div class="src-row">${SRC.map(([k, t]) => `<button type="button" data-src="${k}">${t}</button>`).join("")}</div></section>`;
+  }
+  function bindSrcAsk() {
+    const box = document.getElementById("src-ask"); if (!box) return;
+    if (!window.__srcSeen) { window.__srcSeen = 1; NET.bump("hw_seen"); }
+    box.querySelector(".src-x").onclick = () => { SFX.tap(); S.srcAsked = 1; srcSet("skip"); NET.bump("hw_skip"); box.remove(); };
+    box.querySelectorAll("[data-src]").forEach((b) => (b.onclick = () => { SFX.tap(); S.srcAsked = 1; srcSet(b.dataset.src); NET.bump("hw_" + b.dataset.src); box.classList.add("done"); box.innerHTML = "<b>תודה! 💛</b>"; setTimeout(() => box.remove(), 1300); }));
+  }
+  // ---------- how to get the chat out of WhatsApp, shown before the file picker to anyone who never uploaded
+  const knowsExport = () => { try { return !!localStorage.getItem("up_ok") || MY.list().length > 0; } catch { return false; } };
+  function exportSheet(intent) {
+    NET.bump("ex_guide_" + intent);
+    const el = document.createElement("div"); el.className = "exs"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
+    const draw = (os) => { el.querySelector("ol").innerHTML = guideSteps(os).replace(/, וחוזרים לכאן ללחוץ על <b>להעלות צ'אט<\/b>|וחוזרים לכאן ללחוץ על <b>להעלות צ'אט<\/b>/, "וחוזרים לכאן"); el.querySelectorAll(".os-tabs button").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.os === os))); };
+    el.innerHTML = `<div class="exs-c"><h3>${intent === "year" ? "📊 קודם מוציאים את הצ'אט מוואטסאפ" : "📂 קודם מוציאים את הצ'אט מוואטסאפ"}</h3>
+      <p class="exs-s">לוקח 20 שניות. עושים את זה פעם אחת לכל קבוצה.</p>
+      <div class="os-tabs" role="tablist">${["ios", "android"].map((o) => `<button role="tab" type="button" data-os="${o}">${o === "ios" ? "אייפון" : "אנדרואיד"}</button>`).join("")}</div>
+      <ol></ol>
+      <button class="exs-go" type="button">📂 יש לי את הקובץ, בוחרים אותו</button>
+      <p class="exs-lock">🔒 הצ'אט נקרא רק בתוך הטלפון שלך. שום דבר לא עולה לשרת.</p>
+      <button class="exs-x" type="button">סגירה</button></div>`;
+    document.body.appendChild(el); draw(guideOS());
+    el.querySelectorAll(".os-tabs button").forEach((b) => (b.onclick = () => { SFX.tap(); S.guideOS = b.dataset.os; draw(b.dataset.os); }));
+    const close = () => el.remove();
+    el.querySelector(".exs-x").onclick = () => { NET.bump("ex_guide_close"); S.intent = ""; close(); };
+    el.onclick = (e) => { if (e.target === el) { S.intent = ""; close(); } };
+    el.querySelector(".exs-go").onclick = () => { NET.bump("ex_guide_go"); close(); S.intent = intent === "year" ? "year" : ""; const f = document.getElementById("file"); if (f) f.click(); };
+  }
   function yearSeason() { const d = new Date(), m = d.getMonth(); return m === 11 || m === 0; }
   function yearOf() { const d = new Date(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); }
   function yearCardHtml() {
@@ -2564,7 +2627,7 @@ ${samples}
         <button class="p2 dark wr" id="yr-go" type="button">
           <span class="wr-glow" aria-hidden="true"></span>
           <span class="wr-mark" dir="ltr"><small>WhatsApp</small><b>Wrapped</b><em>${yearOf()}</em></span>
-          <span class="wr-list"><span>👑 מי הכי חופר</span><span>🌙 מי ער ב־3 בלילה</span><span>${abCrush() === "b" ? "😍 ומי מאוהב במי…" : "😍 ומי מת על מי…"}</span></span>
+          <span class="wr-list"><span>👑 מי הכי חופר</span><span>🌙 מי ער ב־3 בלילה</span><span>😍 ומי מאוהב במי…</span></span>
           <span class="p2-tag y">חדש · חלק בחינם</span>
         </button>
       </section>
@@ -2591,6 +2654,7 @@ ${samples}
         ${err ? `<p class="err" role="alert">${esc(err)}</p>` : ""}
         <button class="link-btn" id="demo">או לנסות קודם עם צ'אט לדוגמה ←</button>
       </section>`}
+      ${srcAskHtml()}
       ${myChatsHtml()}
       <div id="join-slot" style="display:grid;gap:10px"></div>
       <section class="how">
@@ -2605,10 +2669,11 @@ ${samples}
       </details>
       ${PREM.homeCardHtml ? PREM.homeCardHtml() : ""}
       <p class="note">🔒 הצ'אט נקרא ונשמר רק בתוך הטלפון שלך, לא בשום שרת. לשחקנים עוברות רק השאלות עצמן, והן נמחקות כשהמשחק נגמר.</p>
-      <footer class="foot">מי אמר את זה? · משחק מסיבה לקבוצות${yearSeason() ? `<br><small>האתר עצמאי ואינו קשור לוואטסאפ או לספוטיפיי</small>` : ""}</footer>`;
+      <footer class="foot">מי אמר את זה? · משחק מסיבה לקבוצות${yearSeason() ? `<br><a href="/whatsapp-wrapped" style="color:inherit">על סיכום השנה של הקבוצה</a><br><small>האתר עצמאי ואינו קשור לוואטסאפ או לספוטיפיי</small>` : ""}</footer>`;
     bindMute();
     fillJoin();
     bindMyChats();
+    bindSrcAsk();
     // premium approved while the site was closed: tell them right away on the home screen
     if (PREM.newlyOpened && !window.__paidBack) { window.__paidBack = 1; PREM.newlyOpened().then((keys) => {
       if (!keys.length || S.screen !== "home") return;
@@ -2626,8 +2691,7 @@ ${samples}
     const file = document.getElementById("file");
     document.getElementById("pick").onclick = () => { audio(); S.intent = ""; file.click(); };
     { const yg = document.getElementById("yr-go"); if (yg) {
-      if (!window.__abSeen) { window.__abSeen = 1; NET.bump("ab_cr_view_" + abCrush()); }
-      yg.onclick = () => { audio(); SFX.tap(); S.intent = "year"; NET.bump("yr_click"); NET.bump("ab_cr_click_" + abCrush()); file.click(); };
+      yg.onclick = () => { audio(); SFX.tap(); S.intent = "year"; NET.bump("yr_click"); if (knowsExport()) file.click(); else exportSheet("year"); };
       // a link from a video (mi-amar.co.il/?year) lights up the summary choice
       if (/[?&]year\b/.test(location.search) && !window.__yrLink) { window.__yrLink = 1; NET.bump("yr_link"); yg.classList.add("yr-hi"); }
     } }
@@ -2647,8 +2711,8 @@ ${samples}
         let people = 0, total = 0; try { const P = parsedFor(text); people = P.stats.people.filter((p) => p.messages >= 3).length; total = P.msgs.length; } catch {}
         if (people >= 2) { loading(`נמצאו ${n(total)} הודעות!`, "מחפש את הרגעים הכי מטורפים בקבוצה"); SFX.pop(); await paint(500); }
         if (people < 2) { loading(null); file.value = ""; home(people === 1 ? "זה נראה כמו צ'אט של שני אנשים. המשחק צריך צ'אט של קבוצה." : `הקובץ "${f.name}" לא נראה כמו צ'אט שיוצא מוואטסאפ. בוחרים את הקובץ שוואטסאפ יצר, בדרך כלל בשם "WhatsApp Chat - שם הקבוצה".`); return; }
-        S.chatText = text; S.chatName = f.name.replace(/\.(zip|txt)$/i, "").replace(/^(whatsapp chat( with|\s*-)?|צ['׳]אט WhatsApp עם)\s*/i, "").trim(); S.players = null; S.screen = "setup"; render(); if (S.intent !== "year") loading(null); NET.bump("upload"); try { if (sessionStorage.getItem("from_player")) { sessionStorage.removeItem("from_player"); NET.bump("player_hosted"); } } catch {} MY.save(text, S.chatName, people, total);
-          if (S.intent === "year") { S.intent = ""; NET.bump("yr_upload"); NET.bump("ab_cr_up_" + abCrush()); try { PREM.openWrapped(); } catch {} loading(null); }
+        S.chatText = text; S.chatName = f.name.replace(/\.(zip|txt)$/i, "").replace(/^(whatsapp chat( with|\s*-)?|צ['׳]אט WhatsApp עם)\s*/i, "").trim(); S.players = null; S.screen = "setup"; render(); if (S.intent !== "year") loading(null); NET.bump("upload"); try { localStorage.setItem("up_ok", "1"); const sr = srcGet(); if (sr) NET.bump("hw_up_" + sr); } catch {} try { if (sessionStorage.getItem("from_player")) { sessionStorage.removeItem("from_player"); NET.bump("player_hosted"); } } catch {} MY.save(text, S.chatName, people, total);
+          if (S.intent === "year") { S.intent = ""; NET.bump("yr_upload"); try { PREM.openWrapped(); } catch {} loading(null); }
           else setTimeout(() => { try { PREM.scan && PREM.scan(); } catch {} }, 60); }
       catch (e) { loading(null); home(e.message || "לא הצלחתי לקרוא את הקובץ."); }
     };
@@ -3374,8 +3438,9 @@ ${samples}
   const standalone = () => { try { return matchMedia("(display-mode: standalone)").matches || !!navigator.standalone; } catch { return false; } };
   function hostCta() {
     return `<section class="host-cta">
-      <div class="hc-top">${buddy("party", "hc-bud")}<div><b>נהניתם? 🔥 תעשו את זה עם קבוצה אחרת שלכם</b><span>המשפחה, הכיתה, החברים מהחוג. 30 שניות ואתם בפנים, בחינם.</span></div></div>
-      <button class="btn big" id="host-own" type="button">📂 מעלים קבוצה אחרת</button>
+      <div class="hc-top">${buddy("party", "hc-bud")}<div><b>נהניתם? 🔥 תעשו את זה עם קבוצה אחרת שלכם</b><span>${yearSeason() ? "או תראו את סיכום השנה של הקבוצה שלכם. 30 שניות, וזה מתחיל." : "המשפחה, הכיתה, החברים מהחוג. 30 שניות ואתם בפנים, בחינם."}</span></div></div>
+      ${yearSeason() ? `<button class="btn big hc-yr" id="host-yr" type="button">📊 סיכום השנה שלנו<small>מי הכי חופר, מי ער בלילה, ומי מאוהב במי</small></button>` : ""}
+      <button class="btn big" id="host-own" type="button">📂 ${yearSeason() ? "משחק עם קבוצה שלי" : "מעלים קבוצה אחרת"}</button>
       ${standalone() ? "" : `<button class="link-btn" id="a2hs" type="button">📲 לשמור את המשחק במסך הבית</button><p class="a2hs-help" id="a2hs-help" hidden></p>`}
     </section>`;
   }
@@ -3385,6 +3450,12 @@ ${samples}
       SFX.tap(); NET.bump("p_host_cta"); try { sessionStorage.setItem("from_player", "1"); } catch {}
       leaveRoom(); S = { screen: "home" }; render();
       const f = document.getElementById("file"); if (f) f.click(); // still inside the tap, so the file picker opens
+    };
+    const hy = document.getElementById("host-yr");
+    if (hy) hy.onclick = () => {
+      SFX.tap(); NET.bump("p_yr_cta"); try { sessionStorage.setItem("from_player", "1"); } catch {}
+      leaveRoom(); S = { screen: "home" }; render(); S.intent = "year";
+      if (knowsExport()) { const f = document.getElementById("file"); if (f) f.click(); } else exportSheet("year");
     };
     const a = document.getElementById("a2hs");
     if (a) a.onclick = async () => {
