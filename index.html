@@ -103,6 +103,28 @@
 .p2.wr .wr-list span{font-size:.86rem;font-weight:700;color:#fff;line-height:1.25}
 .p2.wr .wr-list span:last-child{color:#ff9fd0}
 @media (prefers-reduced-motion:reduce){.p2.wr .wr-glow,.p2.wr .wr-mark b{animation:none}}
+/* ---- home: motion for the young crowd (visual only, nothing here touches the game or the chat) ---- */
+.hero > *:not(.hz){position:relative;z-index:1}
+.hz{position:absolute;inset:-6px -10px 0;overflow:hidden;pointer-events:none;z-index:0}
+.hz i{position:absolute;bottom:-34px;left:var(--x,50%);font-style:normal;font-size:1.45rem;opacity:0;animation:hzUp var(--d,9s) linear var(--w,0s) infinite}
+@keyframes hzUp{0%{transform:translateY(0) rotate(0);opacity:0}14%{opacity:.6}85%{opacity:.35}100%{transform:translateY(-300px) rotate(var(--r,20deg));opacity:0}}
+.cd{display:grid;gap:8px;width:100%;max-width:400px;margin:4px auto 2px;min-height:98px;align-content:start}
+.cd-b{display:flex;align-items:center;gap:8px}
+.cd-b .m{background:#fff;color:#1b1530;font-weight:700;font-size:.98rem;line-height:1.25;border-radius:18px 6px 18px 18px;padding:8px 13px;box-shadow:0 4px 0 rgba(27,21,48,.28);max-width:68%}
+.cd-b .w{flex:0 0 auto;min-width:58px;text-align:center;font-weight:800;font-size:.8rem;border-radius:99px;padding:4px 11px;background:rgba(255,255,255,.22);color:#fff}
+.cd-b .w.on{background:var(--c,#ffd23f);color:#1b1530}
+.pick2 .p2-ic{animation:p2Bob 2.8s ease-in-out infinite}
+.pick2 .p2.wr .wr-mark{animation:p2Bob 3.4s ease-in-out .6s infinite}
+@keyframes p2Bob{50%{transform:translateY(-4px) rotate(-3deg)}}
+.p2.wr::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.2) 50%,transparent 60%);transform:translateX(-130%);animation:p2Sweep 4.6s ease-in-out 1.4s infinite;pointer-events:none}
+@keyframes p2Sweep{0%{transform:translateX(-130%)}40%,100%{transform:translateX(130%)}}
+.p2.wr .wr-list span{animation:wrHi 6s ease-in-out infinite}
+.p2.wr .wr-list span:nth-child(2){animation-delay:2s}.p2.wr .wr-list span:nth-child(3){animation-delay:4s}
+@keyframes wrHi{0%,26%,100%{transform:none}6%,20%{transform:translateX(-5px);color:#ffd23f}}
+.p2-tag{animation:tagPop 2.4s ease-in-out infinite}
+@keyframes tagPop{0%,70%,100%{transform:none}80%{transform:scale(1.14) rotate(-3deg)}90%{transform:scale(.97)}}
+.fxb{position:fixed;z-index:60;pointer-events:none;font-style:normal;font-size:1.3rem;will-change:transform,opacity}
+@media (prefers-reduced-motion:reduce){.hz{display:none}.pick2 .p2-ic,.pick2 .p2.wr .wr-mark,.p2.wr::after,.p2.wr .wr-list span,.p2-tag{animation:none}}
 </style>
 <style>
 /* Layout: a late-night party game show; one giant chat bubble is the stage, names are the buzzers below it */
@@ -1040,8 +1062,8 @@ body.yt-mini #ytmin { display: none; }
 <main class="wrap" id="app"></main>
 <div class="overlay" id="overlay" hidden></div>
 
-<script src="config.js?v=1796345830"></script>
-<script src="app.js?v=1796345830"></script>
+<script src="config.js?v=1796377173"></script>
+<script src="app.js?v=1796377173"></script>
 <script>
 (() => {
   const C = window.Chat;
@@ -2614,6 +2636,58 @@ ${samples}
       <span class="yr-free">✓ החלק הראשון בחינם · נשאר רק בטלפון</span>
     </button>`;
   }
+  // visual life on the home screen. Only decoration: it never reads or sends anything from the chat.
+  function homeFx(TICK) {
+    const root = app;
+    root.querySelectorAll(".hz").forEach((h) => {
+      const E = ["💬", "😂", "👀", "🔥", "🤫", "💀", "🎮", "❓", "😏"];
+      h.innerHTML = E.map((e, i) => `<i style="--x:${4 + i * 10.6}%;--d:${8 + ((i * 7) % 5)}s;--w:${-(i * 1.4).toFixed(1)}s;--r:${(i % 2 ? 1 : -1) * (14 + i * 3)}deg">${e}</i>`).join("");
+    });
+    const burst = (x, y, set) => {
+      if (RM) return;
+      for (let i = 0; i < 12; i++) {
+        const el = document.createElement("i"); el.className = "fxb"; el.textContent = set[i % set.length]; el.style.left = x + "px"; el.style.top = y + "px";
+        document.body.appendChild(el);
+        const ang = (i / 12) * Math.PI * 2 + Math.random() * 0.5, dist = 70 + Math.random() * 70;
+        el.animate([{ transform: "translate(-50%,-50%) scale(.4)", opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(ang) * dist}px), calc(-50% + ${Math.sin(ang) * dist - 30}px)) scale(1.2) rotate(${(Math.random() - .5) * 120}deg)`, opacity: 0 }], { duration: 650 + Math.random() * 250, easing: EASE.out }).finished.then(() => el.remove(), () => el.remove());
+      }
+    };
+    const tapFx = (el, set) => { if (el) el.addEventListener("pointerdown", (e) => burst(e.clientX, e.clientY, set), { passive: true }); };
+    tapFx(root.querySelector("#pick"), ["✨", "🎮", "💬", "⭐"]);
+    tapFx(root.querySelector("#yr-go"), ["✨", "🎉", "👑", "🌙", "😍"]);
+    const title = root.querySelector("#title");
+    if (title) { title.style.cursor = "pointer"; title.addEventListener("click", (e) => {
+      try { SFX.pop(); } catch {}
+      burst(e.clientX, e.clientY, ["❓", "💬", "😂", "👀"]);
+      anim(title, [{ transform: "rotate(0)" }, { transform: "rotate(-4deg) scale(1.05)" }, { transform: "rotate(3deg) scale(1.03)" }, { transform: "rotate(-2deg)" }, { transform: "none" }], { duration: 520, easing: EASE.out });
+    }); }
+    // the cards pop in one after the other
+    root.querySelectorAll(".pick2 .p2").forEach((c, i) => anim(c, [{ opacity: 0, transform: "translateY(34px) scale(.92) rotate(" + (i ? 3 : -3) + "deg)" }, { opacity: 1, transform: "none" }], { duration: 640, easing: EASE.pop, fill: "backwards", delay: 700 + i * 160 }));
+    // the three steps slide in when they come into view
+    const hw = root.querySelectorAll(".how .hw");
+    if (hw.length && "IntersectionObserver" in window && !RM) {
+      hw.forEach((el) => (el.style.opacity = "0"));
+      const io = new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return; io.unobserve(en.target); const i = [...hw].indexOf(en.target);
+        en.target.style.opacity = ""; anim(en.target, [{ opacity: 0, transform: "translateX(26px)" }, { opacity: 1, transform: "none" }], { duration: 520, easing: EASE.out, fill: "backwards", delay: i * 130 }); }), { threshold: 0.35 });
+      hw.forEach((el) => io.observe(el));
+    }
+    // a little fake group chat that guesses itself: the message lands, then the name pops next to it
+    const cd = root.querySelector(".cd"); if (!cd) return;
+    const NAMES = [["נועה", "#ffd23f", "😳"], ["אורי", "#7ee0c3", "😏"], ["דנה", "#ff9fd0", "🙈"], ["איתי", "#9fd0ff", "💀"]];
+    const add = (txt, nm, instant) => {
+      const b = document.createElement("div"); b.className = "cd-b"; b.style.setProperty("--c", nm[1]);
+      b.innerHTML = `<span class="m"></span><span class="w">???</span>`; b.firstChild.textContent = txt; cd.appendChild(b);
+      const w = b.lastChild, reveal = () => { w.textContent = nm[0] + " " + nm[2]; w.classList.add("on"); };
+      if (instant) { reveal(); return; }
+      anim(b, [{ opacity: 0, transform: "translateY(16px) scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: EASE.pop, fill: "backwards" });
+      setTimeout(() => { reveal(); anim(w, [{ transform: "scale(.6)" }, { transform: "scale(1.2)", offset: .6 }, { transform: "none" }], { duration: 380, easing: EASE.out }); }, 1100);
+      while (cd.children.length > 2) { const o = cd.firstChild; o.remove(); }
+    };
+    if (RM) { add(TICK[0], NAMES[0], true); add(TICK[1], NAMES[1], true); return; }
+    let k = 0;
+    const loop = () => { if (!cd.isConnected || S.screen !== "home") return; add(TICK[(k * 3 + 1) % TICK.length], NAMES[k % NAMES.length]); k++; setTimeout(loop, 2400); };
+    setTimeout(loop, 500);
+  }
   function home(err = S.err) {
     S.err = "";
     const TICK = ["אני כבר בדרך", "מי בא היום?", "חחחחחח מת", "רגע מי זה אמר", "אחי די", "שולח תמונה", "5 דקות ואני יוצא", "מישהו ער?", "סתם סתם", "איזה אגדה"];
@@ -2622,9 +2696,11 @@ ${samples}
       ${PREM.topBarHtml ? PREM.topBarHtml() : ""}
       ${yearSeason() ? `
       <section class="hero hero2">
+        <div class="hz" aria-hidden="true"></div>
         <h1 id="title"><span class="t1">מי אמר</span> <span class="q">את זה?</span></h1>
         <p class="lead">מעלים את הצ'אט של הקבוצה מוואטסאפ, <b>ובוחרים מה עושים איתו:</b></p>
       </section>
+      <div class="cd" aria-hidden="true"></div>
       <section class="pick2">
         <button class="p2" id="pick" type="button">
           <span class="p2-ic" aria-hidden="true">🎮</span>
@@ -2647,6 +2723,7 @@ ${samples}
         <button class="link-btn" id="demo">או לנסות את המשחק עם צ'אט לדוגמה ←</button>
       </section>` : `
       <section class="hero">
+        <div class="hz" aria-hidden="true"></div>
         <h1 id="title"><span class="t1">מי אמר</span> <span class="q">את זה?</span></h1>
         <p class="lead">מעלים את הצ'אט של הקבוצה, וכל אחד מנחש מהטלפון שלו <b>מי כתב כל הודעה</b>.</p>
         <div class="scene" aria-hidden="true">
@@ -2683,6 +2760,7 @@ ${samples}
     fillJoin();
     bindMyChats();
     bindSrcAsk();
+    homeFx(TICK);
     // premium approved while the site was closed: tell them right away on the home screen
     if (PREM.newlyOpened && !window.__paidBack) { window.__paidBack = 1; PREM.newlyOpened().then((keys) => {
       if (!keys.length || S.screen !== "home") return;
