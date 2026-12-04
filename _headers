@@ -12,3 +12,9 @@
   Cache-Control: no-cache
 /terms.html
   Cache-Control: no-cache
+/en/
+  Cache-Control: no-cache
+/en/index.html
+  Cache-Control: no-cache
+/en/app.js
+  Cache-Control: no-cache

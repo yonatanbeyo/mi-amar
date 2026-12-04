@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>WhatsApp Wrapped · Your group chat's year, by Who Said It?</title>
+<meta name="description" content="Upload your WhatsApp group chat and get your group's Wrapped: the biggest yapper, who's up at 3am, who has a crush on who. Read on your phone only, never uploaded.">
+<meta name="theme-color" content="#6a42ee">
+<meta property="og:title" content="Your group chat, wrapped 🎁">
+<meta property="og:description" content="Who yaps the most, who's up at 3am, who has a crush on who. Your WhatsApp group's year in slides.">
+<meta property="og:image" content="https://mi-amar.co.il/og.png">
+<meta property="og:url" content="https://mi-amar.co.il/en/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://mi-amar.co.il/en/">
+<link rel="alternate" hreflang="he" href="https://mi-amar.co.il/">
+<link rel="alternate" hreflang="en" href="https://mi-amar.co.il/en/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preload" href="/fonts/rubik-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Karantina"; font-weight: 700; font-display: swap; src: url(/fonts/karantina-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Varela Round"; font-weight: 400; font-display: swap; src: url(/fonts/varela-round-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Rubik"; font-weight: 400; font-display: swap; src: url(/fonts/rubik-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Rubik"; font-weight: 700 800; font-display: swap; src: url(/fonts/rubik-latin-700-normal.woff2) format("woff2"); }
+:root { --ink: #1b1530; --sub: #6b5f8f; --bg: #6a42ee; --bg2: #4a28c2; --yel: #ffbe2e; --yel-d: #e09400; --pink: #ff5fa2; --card: #fff; }
+* { box-sizing: border-box; }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100dvh; font-family: "Rubik", system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff; background: radial-gradient(120% 60% at 80% -10%, #8b6bff 0%, transparent 60%), radial-gradient(90% 50% at 0% 100%, #4a28c2 0%, transparent 60%), var(--bg); background-attachment: fixed; }
+#app { max-width: 520px; margin: 0 auto; padding: max(14px, env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)); display: grid; gap: 18px; }
+.top { display: flex; align-items: center; justify-content: space-between; }
+.brand { font-weight: 800; font-size: 1.2rem; letter-spacing: -.01em; }
+.brand i { font-style: normal; color: var(--yel); display: inline-block; transform: rotate(10deg); }
+.lang { color: #fff; opacity: .8; font-size: .9rem; text-decoration: none; border: 1.5px solid #ffffff55; border-radius: 99px; padding: 4px 12px; }
+.hero { display: grid; gap: 10px; padding-top: 2vh; }
+.kick { margin: 0; font-weight: 800; color: #1ed760; font-size: .95rem; letter-spacing: .01em; }
+h1 { margin: 0; font-weight: 800; font-size: clamp(2.6rem, 12vw, 4rem); line-height: .98; letter-spacing: -.035em; }
+h1 span { display: block; }
+.h1b { color: var(--yel); text-shadow: 0 5px 0 #1b153055; }
+.lead { margin: 0; font-size: 1.08rem; line-height: 1.45; color: #e6e0ff; }
+.lead b { color: #fff; }
+.card { background: var(--card); color: var(--ink); border-radius: 22px; border: 3px solid var(--ink); box-shadow: 0 6px 0 var(--ink); }
+.wr { position: relative; overflow: hidden; isolation: isolate; background: #14102b; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 14px 18px 18px; }
+.wr-glow { position: absolute; inset: -40%; z-index: -1; background: radial-gradient(40% 35% at 20% 15%, #1ed76055, transparent 70%), radial-gradient(45% 40% at 85% 90%, #ff3d7f55, transparent 70%), radial-gradient(35% 30% at 80% 20%, #7b5cff66, transparent 70%); animation: glow 9s ease-in-out infinite alternate; }
+@keyframes glow { to { transform: translate(-8%, -6%) rotate(-12deg); } }
+.wr-l { display: grid; gap: 7px; font-weight: 700; font-size: .98rem; }
+.wr-l span:nth-child(3) { color: #ff9fd0; }
+.wr-bud { flex: none; animation: bob 2.8s ease-in-out infinite alternate; }
+@keyframes bob { to { transform: translateY(-6px) rotate(-3deg); } }
+.go { display: grid; gap: 10px; justify-items: center; text-align: center; }
+.btn { font: inherit; font-weight: 800; font-size: 1.1rem; color: var(--ink); background: var(--yel); border: 3px solid var(--ink); border-radius: 18px; padding: 14px 18px; box-shadow: 0 6px 0 var(--ink); cursor: pointer; transition: transform 90ms ease-out, box-shadow 90ms ease-out; -webkit-tap-highlight-color: transparent; }
+.btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
+.btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.btn.big { width: 100%; font-size: 1.25rem; padding: 18px; }
+.ok { margin: 0; font-size: .88rem; color: #e6e0ff; }
+.err { margin: 0; background: #ff3d5a; color: #fff; border-radius: 14px; padding: 10px 12px; font-weight: 700; font-size: .95rem; text-align: left; }
+.link { font: inherit; font-weight: 700; background: none; border: 0; color: var(--yel); cursor: pointer; padding: 6px; font-size: 1rem; }
+.guide { padding: 0; overflow: hidden; }
+.guide summary, .faq summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.guide summary::-webkit-details-marker, .faq summary::-webkit-details-marker { display: none; }
+.guide summary { padding: 16px 18px; font-size: 1.02rem; }
+.guide summary span { font-size: 1.4rem; color: var(--sub); transition: transform .2s ease; }
+.guide[open] summary span { transform: rotate(45deg); }
+.tabs { display: flex; gap: 8px; padding: 0 18px; }
+.tabs button { font: inherit; font-weight: 700; border: 2px solid var(--ink); background: #fff; border-radius: 99px; padding: 6px 14px; cursor: pointer; color: var(--ink); }
+.tabs button[aria-selected="true"] { background: var(--ink); color: #fff; }
+.steps { list-style: none; margin: 0; padding: 14px 18px 18px; display: grid; gap: 10px; }
+.steps li { display: flex; gap: 12px; align-items: flex-start; }
+.steps li > b { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #efeafd; color: #5a3fd6; display: grid; place-items: center; font-size: .9rem; }
+.steps span { line-height: 1.35; padding-top: 3px; }
+.steps small { display: block; color: var(--sub); font-size: .85rem; }
+.how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.how div { background: #ffffff14; border: 1.5px solid #ffffff2e; border-radius: 18px; padding: 12px 10px; display: grid; gap: 3px; }
+.how b { color: var(--yel); font-size: 1.1rem; }
+.how strong { font-size: 1.05rem; }
+.how span { font-size: .8rem; color: #e6e0ff; line-height: 1.3; }
+.faq { padding: 6px 18px; }
+.faq details { border-top: 1.5px solid #ece7fb; padding: 12px 0; }
+.faq details:first-child { border-top: 0; }
+.faq summary { font-weight: 700; }
+.faq summary::after { content: "＋"; color: var(--sub); }
+.faq details[open] summary::after { content: "－"; }
+.faq p { margin: 8px 0 0; color: var(--sub); line-height: 1.45; font-size: .95rem; }
+.again { padding: 16px 18px; display: grid; gap: 8px; }
+.again b { font-size: 1.1rem; } .again span { color: var(--sub); }
+.foot { text-align: center; font-size: .85rem; color: #e6e0ffcc; line-height: 1.6; }
+.ld { position: fixed; inset: 0; z-index: 2147480000; display: grid; place-content: center; justify-items: center; gap: 14px; background: #2a1a7acc; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #fff; text-align: center; padding: 20px; animation: ldIn .2s ease-out; }
+.ld b { font-size: 1.3rem; }
+.ld-dots { display: flex; gap: 6px; } .ld-dots i { width: 10px; height: 10px; border-radius: 50%; background: #fff; animation: dot 1s ease-in-out infinite; } .ld-dots i:nth-child(2) { animation-delay: .15s; } .ld-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes dot { 50% { transform: translateY(-6px); opacity: .5; } }
+.ld-priv { display: grid; gap: 6px; background: #ffffff1a; border-radius: 16px; padding: 12px 16px; font-size: .95rem; }
+.ld-priv span { display: flex; justify-content: space-between; gap: 18px; } .ld-priv em { font-style: normal; font-weight: 800; } .ld-priv em.z { color: #1ed760; }
+@keyframes ldIn { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wr-glow, .wr-bud, .ld-dots i, .ld { animation: none; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="/config.js?v=1796383762"></script>
+<script src="app.js?v=1796383762"></script>
+</body>
+</html>
