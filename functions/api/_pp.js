@@ -1,7 +1,10 @@
 // Shared helpers for the PayPal checkout of the English site.
 // Secrets live only in the Cloudflare project settings (PAYPAL_CLIENT_ID, PAYPAL_SECRET, FIREBASE_SECRET).
 // Nothing from the chat ever reaches here: only the group's one-way fingerprint (20 hex characters).
-export const PRICE = "4.99", CURRENCY = "USD";
+// Launch price $4.99 until the end of Dec 31 (Israel time = 22:00 UTC), then $6.99. The browser shows the same switch.
+export const LAUNCH_END = Date.UTC(2026, 11, 31, 22, 0, 0);
+export const PRICES = ["4.99", "6.99"], CURRENCY = "USD";
+export const priceNow = () => (Date.now() < LAUNCH_END ? "4.99" : "6.99");
 export const PP = "https://api-m.paypal.com";
 export const DB = "https://mi-amar-default-rtdb.firebaseio.com";
 export const KEY_RE = /^[0-9a-f]{20}$/;

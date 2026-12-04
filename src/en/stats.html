@@ -251,7 +251,7 @@ table.ab{width:100%;border-collapse:collapse;font-size:.88rem}table.ab th,table.
 <script>
 (() => {
   const net = window.Chat.createNet(window.MIAMAR_FIREBASE);
-  const PRICE = 4.99; // US$ per unlock, the same number the server charges (functions/api/_pp.js)
+  const priceOn = (d) => (d >= "2027-01-01" ? 6.99 : 4.99); const PRICE = 4.99; // US$ per unlock, the same number the server charges (functions/api/_pp.js)
   const $ = (id) => document.getElementById(id);
   const n = (x) => Number(x || 0).toLocaleString("he-IL");
   const usd = (x) => "$" + Number(x || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -346,7 +346,7 @@ table.ab{width:100%;border-collapse:collapse;font-size:.88rem}table.ab th,table.
 
     // KPI tiles. Revenue = paid unlocks x US$4.99
     const sales = g("pm_unlocked"), fin = g("finished"), cs = cmp.pm_unlocked || 0, cf = cmp.finished || 0;
-    const REV = sales * PRICE;
+    let REV = 0; for (const [d, o] of Object.entries(S.days || {})) if (d >= from && d <= to) REV += (o.pm_unlocked || 0) * priceOn(d); if (!REV) REV = sales * PRICE;
     const delta = (a, b, isPct) => {
       if (!hasCmp || b == null) return "";
       if (!b && !a) return `<span class="delta flat">— ללא שינוי</span>`;

@@ -14,14 +14,14 @@ import { getAuth, signInAnonymously } from "firebase/auth";
 import type { Message } from "../lib/parser";
 
 // launch price until the end of 2026, then the regular price (shown honestly, with the real date)
-const LAUNCH_END = new Date(2027, 0, 1).getTime();
-const LAUNCH = () => false; // no "price goes up" promise: the price stays $4.99
-const PRICE_AFTER = "19.90";
+const LAUNCH_END = Date.UTC(2026, 11, 31, 22, 0, 0); // same instant as functions/api/_pp.js
+const LAUNCH = () => Date.now() < LAUNCH_END;
+const PRICE_AFTER = "6.99";
 // Black Friday: 9.90 from 26.11 until Monday 30.11 23:59 (Israel time), then back to the launch price by itself
 const SALE_END = Date.UTC(2026, 10, 30, 21, 59, 59);
 const SALE = () => Date.now() < SALE_END && Date.now() >= Date.UTC(2026, 10, 26, 14, 0, 0);
 const PRICE_WAS = "14.90";
-const PRICE = "4.99"; // US dollars, the same number the server charges (functions/api/_pp.js)
+const PRICE = Date.now() < LAUNCH_END ? "4.99" : "6.99"; // US dollars; the server (functions/api/_pp.js) switches at the same instant
 /** time left in the sale, in plain English ("2 days and 5 hours") */
 function saleLeft() { const ms = Math.max(0, SALE_END - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor((ms % 864e5) / 36e5), m = Math.floor((ms % 36e5) / 6e4); return d ? `${d === 1 ? "1 day" : d + " days"}${h ? ` and ${h === 1 ? "1 hour" : h + " hours"}` : ""}` : h ? `${h === 1 ? "1 hour" : h + " hours"}${m ? ` and ${m} min` : ""}` : `${m} minutes`; }
 export const price = () => PRICE;

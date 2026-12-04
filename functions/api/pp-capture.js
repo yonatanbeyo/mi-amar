@@ -1,4 +1,4 @@
-import { json, ready, pp, dbPut, dbGet, bump, PRICE, CURRENCY, KEY_RE } from "./_pp.js";
+import { json, ready, pp, dbPut, dbGet, bump, PRICES, CURRENCY, KEY_RE } from "./_pp.js";
 // takes the money, checks with PayPal that it really arrived (right amount, right currency, completed),
 // and only then opens the group: unlocks/<key>. Safe to call twice for the same order.
 export async function onRequestPost({ request, env }) {
@@ -14,7 +14,7 @@ export async function onRequestPost({ request, env }) {
   }
   const u = r.data?.purchase_units?.[0] || {}, cap = u.payments?.captures?.[0] || {};
   const key = String(cap.custom_id || u.custom_id || "");
-  const paid = cap.status === "COMPLETED" && cap.amount?.value === PRICE && cap.amount?.currency_code === CURRENCY;
+  const paid = cap.status === "COMPLETED" && PRICES.includes(cap.amount?.value) && cap.amount?.currency_code === CURRENCY;
   if (!KEY_RE.test(key)) return json({ error: "bad_key" }, 400);
   await dbPut(env, `pp/${id}`, { k: key, s: cap.status || r.data.status || "?", v: cap.amount?.value || "", c: cap.amount?.currency_code || "", t: { ".sv": "timestamp" } });
   if (!paid) return json({ error: "not_completed", status: cap.status || r.data.status }, 409);
