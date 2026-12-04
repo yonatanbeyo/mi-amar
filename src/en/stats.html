@@ -36,6 +36,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .head .meta { display: flex; align-items: center; gap: 8px; }
 .icon-btn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; font-size: 1.1rem; }
 
+.icon-btn.ok { background: #1f6b52; border-color: #3fe0b0; }
+.toastc { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: #1f6b52; color: #fff; padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: .9rem; z-index: 50; }
 /* live */
 .live { display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, rgba(63,224,176,.14), rgba(95,180,255,.08)); border-color: #2c6e62; }
 .live > div { flex: 1; display: grid; }
@@ -141,7 +143,7 @@ table.ab{width:100%;border-collapse:collapse;font-size:.88rem}table.ab th,table.
 <main>
   <header class="head">
     <div><h1>Who Said <span>It?</span> · EN</h1><p class="dim small" id="upd">Loading…</p></div>
-    <div class="meta"><button class="icon-btn" id="again" aria-label="Refresh">↻</button></div>
+    <div class="meta"><button class="icon-btn" id="cpl" aria-label="Copy link to the English game" title="Copy link to the English game">🔗</button><button class="icon-btn" id="cps" aria-label="Copy link to this stats page" title="Copy link to this stats page">📋</button><button class="icon-btn" id="again" aria-label="Refresh">↻</button></div>
   </header>
 
   <section class="card live" aria-live="polite">
@@ -514,6 +516,22 @@ table.ab{width:100%;border-collapse:collapse;font-size:.88rem}table.ab th,table.
     const draw = () => { b.textContent = isMe() ? "✓ This phone is not counted in the stats (tap to undo)" : "🙈 This is my phone: don't count what I do on the site"; };
     b.onclick = () => { try { isMe() ? localStorage.removeItem("miamar_me") : localStorage.setItem("miamar_me", "1"); } catch {} draw(); }; draw(); }
   load();
+})();
+</script>
+<script>
+(function () {
+  function copy(text, btn, msg) {
+    var done = function () {
+      var t = document.createElement("div"); t.className = "toastc"; t.textContent = msg; document.body.appendChild(t);
+      if (btn) btn.classList.add("ok");
+      setTimeout(function () { t.remove(); if (btn) btn.classList.remove("ok"); }, 1600);
+    };
+    var fallback = function () { var a = document.createElement("textarea"); a.value = text; a.style.position = "fixed"; a.style.opacity = "0"; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (e) {} a.remove(); done(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+  }
+  var g = document.getElementById("cpl"), s = document.getElementById("cps");
+  if (g) g.onclick = function () { copy("https://mi-amar.co.il/en", g, "Game link copied ✓"); };
+  if (s) s.onclick = function () { copy(location.origin + location.pathname, s, "Stats link copied ✓"); };
 })();
 </script>
 </body>
