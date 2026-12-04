@@ -392,7 +392,8 @@ function layer(cls: string) { const d = document.createElement("div"); d.classNa
 let CER: HTMLElement | null = null;
 const inGame = () => !!document.querySelector(".qwrap, #opts");
 function ceremony(light = false, how: "paid" | "group" | "phone" = "paid") {
-  if (CER || W) return; // the year summary celebrates by itself
+  if (CER) return;
+  const inW = !!W; // paid from inside the year summary: celebrate on top of it, then carry on from the first newly opened slide
   const D = hasWrapped() ? P.wrapped : null;
   const rows: [string, string][] = [];
   if (D) rows.push(["🎁", `The full year summary: ${fmt(premiumCount(D) + 3)} slides`]);
@@ -409,12 +410,12 @@ function ceremony(light = false, how: "paid" | "group" | "phone" = "paid") {
     </div>
     <h2>Unlocked!</h2><p class="sub">${sub}</p>
     <ul>${rows.map((r, i) => `<li style="--i:${i}"><em>${r[0]}</em><span>${esc(r[1])}</span></li>`).join("")}</ul>
-    ${light ? `<p class="tap">Tap to continue</p>` : `<div class="btns">${D ? `<button class="go" id="cw">🎁 See the full summary now</button>` : ""}<button class="alt" id="cx">${D ? "Later" : "Let's go"}</button></div>`}
+    ${light ? `<p class="tap">Tap to continue</p>` : `<div class="btns">${D ? `<button class="go" id="cw">${inW ? "▶ Continue the summary" : "🎁 See the full summary now"}</button>` : ""}${inW ? "" : `<button class="alt" id="cx">${D ? "Later" : "Let's go"}</button>`}</div>`}
   </div>`;
   const el = sr.querySelector(".c") as HTMLElement;
   const close = () => { if (!CER) return; el.classList.add("out"); setTimeout(() => { host.remove(); }, 220); CER = null; };
   if (light) { el.onclick = close; setTimeout(close, 5200); }
-  else { sr.querySelector<HTMLButtonElement>("#cx")!.onclick = close; const w = sr.querySelector<HTMLButtonElement>("#cw"); if (w) w.onclick = () => { close(); setTimeout(() => openWrapped(), 230); }; }
+  else { const cx = sr.querySelector<HTMLButtonElement>("#cx"); if (cx) cx.onclick = close; const w = sr.querySelector<HTMLButtonElement>("#cw"); if (w) w.onclick = () => { close(); if (!inW) setTimeout(() => openWrapped(), 230); }; }
   // sound: a drum roll on the shaking lock, a heavy clunk when it opens, then a bright chord with sparkles
   try {
     const ac = new (window.AudioContext || (window as any).webkitAudioContext)(), t = ac.currentTime + .05, out = ac.createGain(); out.gain.value = .8; out.connect(ac.destination);
