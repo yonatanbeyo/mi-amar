@@ -617,7 +617,7 @@ function drawBuy() {
   paid.onclick = async () => {
     paid.disabled = true; paid.innerHTML = "<span>שולח…</span>";
     const err = root.querySelector<HTMLElement>("#pm-err")!;
-    try { await claim(); const s = store.get("pm_sent", []); s.push(P.key); store.set("pm_sent", s.slice(-30)); try { P.opts?.net?.bump("pm_paid"); } catch {} drawWait(); }
+    try { await claim(); const s = store.get("pm_sent", []); s.push(P.key); store.set("pm_sent", s.slice(-30)); { const st = store.get("pm_sent_t", {}); st[P.key] = Date.now(); store.set("pm_sent_t", st); } try { P.opts?.net?.bump("pm_paid"); } catch {} drawWait(); }
     catch { err.hidden = false; err.textContent = "לא הצלחתי לשלוח. בודקים את האינטרנט ומנסים שוב."; paid.disabled = false; paid.innerHTML = "<span>שלחתי בביט ✓ תבדקו את הקוד</span>"; }
   };
 }
@@ -723,7 +723,9 @@ function drawWait() {
   root.classList.add("pmb");
   root.innerHTML = `<div class="pm-sheet pmb-sheet" role="dialog" aria-modal="true" aria-label="בודקים את התשלום">
     <div class="pmb-top"><div class="pmb-bar"><span class="pmb-lock" aria-hidden="true">⏳</span><b>קיבלתי! 🙌</b><button class="pm-x" id="pm-close" aria-label="סגירה">✕</button></div>
-      <div class="pmb-wait-hero"><div class="pmb-radar" aria-hidden="true"><i></i><i></i><i></i>${budSvg("think", 84)}</div><h3>בודק את התשלום שלכם</h3><p>הקוד שלכם: <b dir="ltr">${code}</b></p></div></div>
+      <div class="pmb-wait-hero"><div class="pmb-radar" aria-hidden="true"><i></i><i></i><i></i>${budSvg("think", 84)}</div><h3>בודק את התשלום שלכם</h3><p>הקוד שלכם: <b dir="ltr">${code}</b></p>
+      <div class="pmb-clock" id="pm-clock" hidden><span>⏱️ שלחתם לפני</span><b id="pm-el" dir="ltr">0:00</b></div>
+      <p class="pmb-speed" id="pm-speed" hidden></p></div></div>
     <ol class="pmb-tl"><li class="done"><i>✓</i><span>שלחתם את הבקשה עם הקוד</span></li><li class="now"><i><span class="pm-dots"><b></b><b></b><b></b></span></i><span>אני בודק בביט שהתשלום הגיע</span></li><li><i>🔓</i><span>הפרימיום נפתח לבד, גם באמצע משחק, עם חגיגה קטנה</span></li></ol>
     ${shabbat() ? `<div class="pmb-shab"><b>🕯️ שבת שלום!</b><span>בשבת אני פחות ליד הטלפון, אז האישור יכול לקחת יותר זמן, לפעמים עד מוצאי שבת. אל תדאגו: התשלום שלכם שמור על הקוד, והפרימיום ייפתח ברגע שאאשר. ואם מסיבה כלשהי הוא לא ייפתח, תקבלו את הכסף בחזרה.</span></div>` : `<p class="pmb-hint c">בדרך כלל זה לוקח כמה דקות, ובלילה עד כמה שעות. אפשר לסגור את החלון ולהמשיך לשחק בחינם, לא צריך לחכות פה.</p>`}
     <p class="pmb-hint c">🔔 לא צריך לבדוק כל הזמן: כשתחזרו לאתר מהטלפון הזה, נגיד לכם שהפרימיום נפתח, והקבוצה תחכה לכם ב״הקבוצות שלי״.</p>
@@ -733,6 +735,18 @@ function drawWait() {
     <button class="pmb-link" id="pm-again">עוד לא שילמתי, חזרה לפרטי התשלום</button></div>`;
   root.querySelector<HTMLButtonElement>("#pm-close")!.onclick = () => closeBuy();
   root.querySelector<HTMLButtonElement>("#pm-play")!.onclick = () => closeBuy();
+  bump("pm_wait_seen");
+  // a live clock since "I paid", so the wait feels alive and not stuck
+  const t0 = (store.get("pm_sent_t", {}) as Record<string, number>)[P.key];
+  if (t0) { const cl = root.querySelector<HTMLElement>("#pm-clock")!, el = root.querySelector<HTMLElement>("#pm-el")!; cl.hidden = false;
+    const tickC = () => { if (!root.isConnected || !root.querySelector("#pm-el")) return clearInterval(iv); const s = Math.max(0, Math.floor((Date.now() - t0) / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+      el.textContent = h ? `${h}:${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${m}:${String(s % 60).padStart(2, "0")}`; };
+    const iv = setInterval(tickC, 1000); tickC(); }
+  // how fast payments are really approved, from the real numbers (shown only once there are enough of them)
+  (async () => { try { const d = db(); if (!d) return; const v = (await get(ref(d, "stats/total"))).val() || {}, n = +v.appr_n || 0; if (n < 5) return;
+    const f10 = (+v.appr_10 || 0) / n, f60 = ((+v.appr_10 || 0) + (+v.appr_60 || 0)) / n, sp = root.querySelector<HTMLElement>("#pm-speed"); if (!sp) return;
+    sp.innerHTML = f10 >= .5 ? `⚡ <b>${Math.round(f10 * 100)}%</b> מהתשלומים נפתחים תוך 10 דקות` : f60 >= .5 ? `⚡ <b>${Math.round(f60 * 100)}%</b> מהתשלומים נפתחים תוך שעה` : `נפתחו כבר <b>${fmt(n)}</b> קבוצות`;
+    sp.hidden = false; } catch {} })();
   root.querySelector<HTMLButtonElement>("#pm-again")!.onclick = () => drawBuy();
   const nb = root.querySelector<HTMLButtonElement>("#pm-notify");
   if (nb) nb.onclick = async () => { bump("pm_notify_ask"); try { const r = await Notification.requestPermission(); nb.textContent = r === "granted" ? "✓ נודיע לכם" : "בסדר, נגיד לכם כשתחזרו לאתר"; nb.disabled = true; if (r === "granted") bump("pm_notify_ok"); } catch {} };
@@ -2717,6 +2731,9 @@ function css() {
 .pmb-trust{list-style:none;padding:0;display:grid;gap:8px}.pmb-trust li{display:flex;gap:9px;align-items:flex-start;font-size:.86rem;line-height:1.4}.pmb-trust b{flex:none;font-size:1rem}
 .pmb-link{background:none;border:0;font-family:inherit;font-weight:700;font-size:.9rem;color:#7b5cff;cursor:pointer;padding:6px;justify-self:center}
 .pmb-wait-hero{position:relative;display:grid;justify-items:center;gap:4px;text-align:center;padding:4px 0}
+.pmb-clock{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:6px 14px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff22;font-size:.85rem;color:#d8cffa}
+.pmb-clock b{font-family:Karantina,sans-serif;font-size:1.6rem;line-height:1;color:#fff;font-variant-numeric:tabular-nums;min-width:3.2ch;text-align:center}
+.pmb-speed{margin:4px 0 0;font-size:.88rem;color:#c8f7d9}.pmb-speed b{color:#1ed760}
 .pmb-wait-hero h3{margin:0;font-family:Karantina,sans-serif;font-size:2.4rem;line-height:1;color:#ffd23f}.pmb-wait-hero p{margin:0;font-size:.88rem;color:#d8cffa}
 .pmb-radar{position:relative;width:120px;height:120px;display:grid;place-items:center}
 .pmb-radar i{position:absolute;inset:0;border-radius:50%;border:2.5px solid #3fe0b0;opacity:0;animation:pmbPing 2.4s cubic-bezier(.23,1,.32,1) infinite}.pmb-radar i:nth-child(2){animation-delay:.8s}.pmb-radar i:nth-child(3){animation-delay:1.6s}
@@ -3007,3 +3024,4 @@ function css() {
 }
 /** local testing only: open everything without paying */
 export function __qaUnlock() { if (!/^(localhost|127\.)/.test(location.hostname)) return; P.on = true; emit("unlock"); }
+export function __qaKey() { if (!/^(localhost|127\.)/.test(location.hostname)) return ""; return P.key; }

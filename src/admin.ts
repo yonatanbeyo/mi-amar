@@ -28,7 +28,10 @@ function draw() {
     <div class="kpi"><b>${ok.length}</b><span>מכירות</span></div>
     <div class="kpi"><b>${money(ok.reduce((a: number, [, v]: any) => a + priceAt(v.t || 0), 0))} ₪</b><span>הכנסות</span></div>
     <div class="kpi ${wait.length ? "hot" : ""}"><b>${wait.length}</b><span>מחכים לאישור</span></div>
-    <div class="kpi ${noRec.length ? "warn" : ""}"><b>${noRec.length}</b><span>בלי קבלה</span></div>`;
+    <div class="kpi ${noRec.length ? "warn" : ""}"><b>${noRec.length}</b><span>בלי קבלה</span></div>
+    ${(() => { const w = ok.filter(([, v]) => v.a && v.t && v.a >= v.t).map(([, v]) => v.a - v.t).sort((a, b) => a - b); if (!w.length) return ""; const med = w[Math.floor(w.length / 2)], fast = w.filter((x) => x <= 10 * 6e4).length;
+      return `<div class="kpi"><b>${dur(med)}</b><span>זמן אישור (חציון)</span></div><div class="kpi"><b>${Math.round(fast / w.length * 100)}%</b><span>אושרו תוך 10 דק׳</span></div>`; })()}
+    ${(() => { const no = rows.filter(([, v]) => v.s === "no").length, old = rows.filter(([, v]) => v.s === "wait" && Date.now() - (v.t || 0) > 864e5).length; return no || old ? `<div class="kpi"><b>${no}</b><span>נדחו (לא הגיע כסף)</span></div>` : ""; })()}`;
   const now = priceAt(Date.now()), bf = ok.filter(([, v]) => priceAt(v.t || 0) === 9.9).length;
   $("#price").innerHTML = now === 9.9 ? `🖤 בלאק פריידיי עכשיו: מחפשים בביט העברה של <b>9.90 ₪</b> (עד שני 30.11 ב־23:59, אחר כך שוב 14.90 ₪)${bf ? ` · ${bf} מכירות במבצע עד עכשיו` : ""}` : `מחפשים בביט העברה של <b>${money(now)} ₪</b>${bf ? ` · בבלאק פריידיי היו ${bf} מכירות ב־9.90 ₪` : ""}`;
   $("#price").className = now === 9.9 ? "bf" : "";
@@ -37,7 +40,7 @@ function draw() {
   const list = rows.filter(([, v]) => filter === "all" || (filter === "rec" ? v.s === "ok" && !v.r : v.s === filter)).sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
   document.querySelectorAll<HTMLButtonElement>("#tabs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === filter)));
   $("#list").innerHTML = list.length ? list.map(([code, v]) => `<div class="row st-${v.s}">
-      <div class="main"><b class="code" dir="ltr">${esc(code)}</b><span class="amt">${money(priceAt(v.t || 0))} ₪${priceAt(v.t || 0) === 9.9 ? " · 🖤 בלאק פריידיי" : ""}</span><span class="dim">${when(v.t)} · ${ago(v.t)}</span><span class="dim small">קבוצה ${esc(String(v.c).slice(0, 6))}</span></div>
+      <div class="main"><b class="code" dir="ltr">${esc(code)}</b><span class="amt">${money(priceAt(v.t || 0))} ₪${priceAt(v.t || 0) === 9.9 ? " · 🖤 בלאק פריידיי" : ""}</span><span class="dim">${when(v.t)} · ${ago(v.t)}${v.s === "ok" && v.a && v.t ? ` · חיכו ${dur(v.a - v.t)}` : v.s === "wait" ? ` · <b class="waitt">מחכים ${dur(Date.now() - (v.t || Date.now()))}</b>` : ""}</span><span class="dim small">קבוצה ${esc(String(v.c).slice(0, 6))}</span></div>
       <div class="acts">${v.s === "wait" ? `<button class="ok" data-ok="${esc(code)}">אשר ✓</button><button class="no" data-no="${esc(code)}">דחייה</button>`
         : v.s === "ok" ? `<span class="tag ok">אושר ${when(v.a)}</span><label class="rc"><input type="checkbox" data-r="${esc(code)}" ${v.r ? "checked" : ""}> הוצאתי קבלה</label>`
         : `<span class="tag no">נדחה</span><button class="ghost" data-ok="${esc(code)}">לאשר בכל זאת</button>`}<button class="del" data-del="${esc(code)}" aria-label="מחיקה מהרשימה">🗑</button></div></div>`).join("")
@@ -52,12 +55,22 @@ function confirmIn(b: HTMLButtonElement, label: string) { if (b.dataset.armed) r
 async function approve(code: string, b: HTMLButtonElement) {
   const v = rows.find(([c]) => c === code)?.[1]; if (!v) return;
   b.disabled = true; b.textContent = "פותח…";
-  try { const was = v.s; await update(ref(db), { [`unlocks/${v.c}`]: { code, t: serverTimestamp() }, [`pay/${code}/s`]: "ok", [`pay/${code}/a`]: serverTimestamp() }); if (was !== "ok") countSale(Date.now()); toast(`נפתח לקבוצה של הקוד ${code} 🎉 לא לשכוח קבלה במורנינג`); }
+  try { const was = v.s; await update(ref(db), { [`unlocks/${v.c}`]: { code, t: serverTimestamp() }, [`pay/${code}/s`]: "ok", [`pay/${code}/a`]: serverTimestamp() }); if (was !== "ok") { countSale(Date.now()); if (v.t) countWait(Date.now() - v.t); } toast(`נפתח לקבוצה של הקוד ${code} 🎉 לא לשכוח קבלה במורנינג`); }
   catch (e) { fail(e); b.disabled = false; b.textContent = "אשר ✓"; }
 }
 // count an approved sale in the public stats (day and hour in Israel time), so the stats page sees it
 // even when the buyer closed the site before the approval came
 const IL = (t: number) => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date(t)).map((x) => [x.type, x.value])); return { d: `${p.year}-${p.month}-${p.day}`, h: p.hour }; };
+/** how long a buyer waited between "I paid" and the approval, counted in buckets the whole site can read */
+const apprKey = (ms: number) => ms <= 10 * 6e4 ? "appr_10" : ms <= 60 * 6e4 ? "appr_60" : ms <= 6 * 36e5 ? "appr_6h" : "appr_more";
+async function countWait(ms: number) {
+  for (const k of ["appr_n", apprKey(ms)]) await runTransaction(ref(db, "stats/total/" + k), (v) => (typeof v === "number" ? v : 0) + 1).catch(() => {});
+}
+async function backfillWait() {
+  try { if ((await get(ref(db, "stats/total/appr_n"))).exists()) return; } catch { return; }
+  for (const [, v] of rows.filter(([, v]) => v.s === "ok" && v.a && v.t && v.a >= v.t)) await countWait(v.a - v.t);
+}
+const dur = (ms: number) => { const m = Math.round(ms / 6e4); return m < 1 ? "פחות מדקה" : m < 60 ? `${m} דק׳` : m < 1440 ? `${Math.floor(m / 60)} שע׳${m % 60 ? ` ו־${m % 60} דק׳` : ""}` : `${Math.round(m / 1440)} ימים`; };
 async function countSale(t: number) {
   const { d, h } = IL(t || Date.now());
   for (const p of ["stats/total/pm_approved", `stats/days/${d}/pm_approved`, `stats/days/${d}/h${h}_pm_approved`]) await runTransaction(ref(db, p), (v) => (typeof v === "number" ? v : 0) + 1).catch(() => {});
@@ -66,6 +79,7 @@ async function countSale(t: number) {
 let backfilled = false;
 async function backfill() {
   if (backfilled) return; backfilled = true;
+  backfillWait();
   try { if ((await get(ref(db, "stats/total/pm_approved"))).exists()) return; } catch { return; }
   for (const [, v] of rows.filter(([, v]) => v.s === "ok")) await countSale(v.a || v.t);
 }

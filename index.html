@@ -84,6 +84,13 @@
 .ld2-dots{position:relative;display:flex;gap:6px;margin-top:6px}.ld2-dots i{width:7px;height:7px;border-radius:50%;background:#ffd23f;animation:ldDot 1s ease-in-out infinite}.ld2-dots i:nth-child(2){animation-delay:.15s}.ld2-dots i:nth-child(3){animation-delay:.3s}
 @keyframes ldDot{50%{transform:translateY(-6px);opacity:.5}}
 @media (prefers-reduced-motion:reduce){.ld2-bg i,.ld2-glow,.ld2-ring i,.ld2-dots i{animation:none}}
+.ld2-priv{position:relative;margin-top:22px;width:min(320px,100%);display:grid;gap:6px;padding:12px 14px;border-radius:18px;background:#ffffff0d;border:1px solid #ffffff1f;animation:lpIn .5s cubic-bezier(.23,1,.32,1) .25s backwards}
+.ld2-priv .lp-row{display:flex;justify-content:space-between;align-items:center;font-size:.92rem;color:#d8cffa}
+.ld2-priv .lp-row b{font-family:var(--game,inherit);font-size:1.6rem;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.ld2-priv .lp-row.zero b{color:#1ed760;text-shadow:0 0 14px #1ed76088}
+.ld2-priv small{font-size:.78rem;color:#a99fd6;line-height:1.4}
+@keyframes lpIn{from{opacity:0;transform:translateY(12px)}}
+@media (prefers-reduced-motion:reduce){.ld2-priv{animation:none}}
 .p2.wr{position:relative;overflow:hidden;isolation:isolate;background:#14102b;justify-content:flex-start}
 .p2.wr .wr-glow{position:absolute;inset:-40%;z-index:-1;background:radial-gradient(40% 35% at 20% 15%,#1ed76055,transparent 70%),radial-gradient(45% 40% at 85% 90%,#ff3d7f55,transparent 70%),radial-gradient(35% 30% at 80% 20%,#7b5cff66,transparent 70%);animation:wrGlow 9s ease-in-out infinite alternate}
 @keyframes wrGlow{to{transform:translate(8%,-6%) rotate(12deg)}}
@@ -1033,8 +1040,8 @@ body.yt-mini #ytmin { display: none; }
 <main class="wrap" id="app"></main>
 <div class="overlay" id="overlay" hidden></div>
 
-<script src="config.js?v=1796300711"></script>
-<script src="app.js?v=1796300711"></script>
+<script src="config.js?v=1796345830"></script>
+<script src="app.js?v=1796345830"></script>
 <script>
 (() => {
   const C = window.Chat;
@@ -2483,10 +2490,12 @@ ${samples}
       const bub = Array.from({ length: 16 }, (_, i) => `<i class="${i % 2 ? "me" : ""}" style="--w:${30 + ((i * 37) % 45)}%;--dl:${(i * .42).toFixed(2)}s;--x:${i % 2 ? 6 + (i % 5) * 3 : 54 - (i % 4) * 4}%"></i>`).join("");
       overlay.innerHTML = `<div class="ld2"><div class="ld2-bg" aria-hidden="true">${bub}</div><div class="ld2-glow" aria-hidden="true"></div>
         <div class="ld2-ring" aria-hidden="true"><i></i><b></b><span>${buddy("think")}</span></div>
-        <h3 id="ld-t" role="status"></h3><p id="ld-s"></p><div class="ld2-dots" aria-hidden="true"><i></i><i></i><i></i></div></div>`; }
+        <h3 id="ld-t" role="status"></h3><p id="ld-s"></p><div class="ld2-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="ld2-priv"><div class="lp-row"><span>📱 נקראו בטלפון שלך</span><b id="ld-read">0</b></div><div class="lp-row zero"><span>☁️ נשלחו לשרת</span><b>0</b></div><small>🔒 הצ'אט לא יוצא מהטלפון. אפשר לבדוק: גם במצב טיסה הוא נקרא.</small></div></div>`; }
     const lt = overlay.querySelector("#ld-t"), ls = overlay.querySelector("#ld-s");
     if (lt.textContent !== title) { lt.textContent = title; ls.textContent = sub; anim(lt, [{ opacity: 0, transform: "translateY(10px)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "none" }], { duration: 420, easing: EASE.out });
-      if (/^נמצאו/.test(title)) { const r = overlay.querySelector(".ld2-ring"); r.classList.add("done"); anim(r, [{ transform: "scale(1)" }, { transform: "scale(1.12)" }, { transform: "scale(1)" }], { duration: 500, easing: EASE.out }); } }
+      if (/^נמצאו/.test(title)) { const r = overlay.querySelector(".ld2-ring"); r.classList.add("done");
+        { const to = +String(title).replace(/[^\d]/g, "") || 0, el = overlay.querySelector("#ld-read"), t0 = performance.now(); const step = (t) => { if (!el.isConnected) return; const k = Math.min(1, (t - t0) / 700); el.textContent = n(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); else anim(el, [{ transform: "scale(1.25)" }, { transform: "scale(1)" }], { duration: 300, easing: EASE.out }); }; requestAnimationFrame(step); } anim(r, [{ transform: "scale(1)" }, { transform: "scale(1.12)" }, { transform: "scale(1)" }], { duration: 500, easing: EASE.out }); } }
     else ls.textContent = sub;
   }
   // ---------- "my groups": chats saved on this phone only (text in the browser's own storage, never on a server)
@@ -2709,7 +2718,7 @@ ${samples}
         loading("קורא את ההודעות…", "סופר מי כתב מה ומתי"); await paint();
         // a wrong file (a photo, the wrong zip, a one-on-one chat) should say so here, not leave an empty setup screen
         let people = 0, total = 0; try { const P = parsedFor(text); people = P.stats.people.filter((p) => p.messages >= 3).length; total = P.msgs.length; } catch {}
-        if (people >= 2) { loading(`נמצאו ${n(total)} הודעות!`, "מחפש את הרגעים הכי מטורפים בקבוצה"); SFX.pop(); await paint(500); }
+        if (people >= 2) { loading(`נמצאו ${n(total)} הודעות!`, "מחפש את הרגעים הכי מטורפים בקבוצה"); SFX.pop(); await paint(950); }
         if (people < 2) { loading(null); file.value = ""; home(people === 1 ? "זה נראה כמו צ'אט של שני אנשים. המשחק צריך צ'אט של קבוצה." : `הקובץ "${f.name}" לא נראה כמו צ'אט שיוצא מוואטסאפ. בוחרים את הקובץ שוואטסאפ יצר, בדרך כלל בשם "WhatsApp Chat - שם הקבוצה".`); return; }
         S.chatText = text; S.chatName = f.name.replace(/\.(zip|txt)$/i, "").replace(/^(whatsapp chat( with|\s*-)?|צ['׳]אט WhatsApp עם)\s*/i, "").trim(); S.players = null; S.screen = "setup"; render(); if (S.intent !== "year") loading(null); NET.bump("upload"); try { localStorage.setItem("up_ok", "1"); const sr = srcGet(); if (sr) NET.bump("hw_up_" + sr); } catch {} try { if (sessionStorage.getItem("from_player")) { sessionStorage.removeItem("from_player"); NET.bump("player_hosted"); } } catch {} MY.save(text, S.chatName, people, total);
           if (S.intent === "year") { S.intent = ""; NET.bump("yr_upload"); try { PREM.openWrapped(); } catch {} loading(null); }
@@ -3436,9 +3445,10 @@ ${samples}
   // players become hosts: after a game on someone else's chat, an invitation to play with another group of yours
   let A2HS = null; addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); A2HS = e; });
   const standalone = () => { try { return matchMedia("(display-mode: standalone)").matches || !!navigator.standalone; } catch { return false; } };
-  function hostCta() {
+  function hostCta(r) {
+    const me = r && r.pts > 0 ? (r.pos === 1 ? "ניצחת פה 👑 עכשיו תנסו עם הקבוצה שלך" : `מקום ${r.pos} פה. ובקבוצה שלך היית מנצח/ת? 😏`) : "נהניתם? 🔥 תעשו את זה עם קבוצה אחרת שלכם";
     return `<section class="host-cta">
-      <div class="hc-top">${buddy("party", "hc-bud")}<div><b>נהניתם? 🔥 תעשו את זה עם קבוצה אחרת שלכם</b><span>${yearSeason() ? "או תראו את סיכום השנה של הקבוצה שלכם. 30 שניות, וזה מתחיל." : "המשפחה, הכיתה, החברים מהחוג. 30 שניות ואתם בפנים, בחינם."}</span></div></div>
+      <div class="hc-top">${buddy("party", "hc-bud")}<div><b>${me}</b><span>${yearSeason() ? "או תראו את סיכום השנה של הקבוצה שלכם. 30 שניות, וזה מתחיל." : "המשפחה, הכיתה, החברים מהחוג. 30 שניות ואתם בפנים, בחינם."}</span></div></div>
       ${yearSeason() ? `<button class="btn big hc-yr" id="host-yr" type="button">📊 סיכום השנה שלנו<small>מי הכי חופר, מי ער בלילה, ומי מאוהב במי</small></button>` : ""}
       <button class="btn big" id="host-own" type="button">📂 ${yearSeason() ? "משחק עם קבוצה שלי" : "מעלים קבוצה אחרת"}</button>
       ${standalone() ? "" : `<button class="link-btn" id="a2hs" type="button">📲 לשמור את המשחק במסך הבית</button><p class="a2hs-help" id="a2hs-help" hidden></p>`}
@@ -3824,7 +3834,7 @@ ${samples}
       const podium = top3.length >= 2 ? `<div class="podium">${[top3[1], top3[0], top3[2]].map((r, k) => r ? `<div class="step ${["p2", "p1", "p3"][k]}">${k === 1 ? `<span class="crown">👑</span>` : ""}<span class="medal">${["2", "1", "3"][k]}</span><b>${esc(r[0])}</b><span class="small">${n(r[1])}</span></div>` : "<div></div>").join("")}</div>` : "";
       body = `<div class="rcard ${won ? "ok" : "miss"}" id="rres">${buddy(won ? "party" : "laugh")}<div class="rbig">${won ? "ניצחת! 👑" : r && r.pts > 0 ? `מקום ${r.pos}` : "המשחק נגמר"}<small>${r ? `${n(r.pts)} נקודות` : ""}</small></div></div>
         ${rows[0] && rows[0][1] > 0 ? `<h2>${esc(rows[0][0])} מכיר/ה את הקבוצה הכי טוב</h2>` : ""}
-        ${podium}${pmCard()}${hostCta()}${rows.length > 3 ? boardHtml(rows.slice(3, 12), 3) : ""}
+        ${podium}${pmCard()}${hostCta(r)}${rows.length > 3 ? boardHtml(rows.slice(3, 12), 3) : ""}
         ${d.bq ? `<div class="bubble small-b">${esc(d.bq.text)}<span class="meta">הציטוט של הערב · ${esc(d.bq.author)}${d.bq.laughs ? ` · ${d.bq.laughs} צחוקים אחריו` : ""}</span></div>` : ""}
         ${(d.aw || []).length ? `<h2 style="font-size:2rem">פרסי הקבוצה</h2><div class="awards">${d.aw.map(([k, v, x]) => `<div class="award"><span class="dim small">${esc(k)}</span><b>${esc(v)}</b><span class="small">${esc(x)}</span></div>`).join("")}</div>` : ""}
         <section class="panel story" id="story" hidden><b>תמונה לסטורי</b><img id="story-img" alt="תמונת סיכום של המשחק: הפודיום והציטוט של הערב"><div class="row" style="justify-content:center"><button class="btn" id="save-story" hidden>לשמור את התמונה</button></div><p class="note" id="story-note" aria-live="polite" style="text-align:center"></p></section>`;
