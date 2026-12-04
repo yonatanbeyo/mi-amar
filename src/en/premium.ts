@@ -15,7 +15,7 @@ import type { Message } from "../lib/parser";
 
 // launch price until the end of 2026, then the regular price (shown honestly, with the real date)
 const LAUNCH_END = new Date(2027, 0, 1).getTime();
-const LAUNCH = () => Date.now() < LAUNCH_END;
+const LAUNCH = () => false; // no "price goes up" promise: the price stays $4.99
 const PRICE_AFTER = "19.90";
 // Black Friday: 9.90 from 26.11 until Monday 30.11 23:59 (Israel time), then back to the launch price by itself
 const SALE_END = Date.UTC(2026, 10, 30, 21, 59, 59);
