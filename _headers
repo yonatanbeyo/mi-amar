@@ -18,3 +18,10 @@
   Cache-Control: no-cache
 /en/app.js
   Cache-Control: no-cache
+/en/game.js
+  Cache-Control: no-cache
+/en/wrapped/
+  Cache-Control: no-cache
+/en/stats.html
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex

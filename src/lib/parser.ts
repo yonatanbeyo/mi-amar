@@ -143,7 +143,7 @@ function cleanName(n: string): string {
   const name = n.replace(BIDI, "").replace(/^~\s*/, "").trim();
   // Unsaved contacts appear as phone numbers — mask them.
   const digits = name.replace(/[^\d]/g, "");
-  if (digits.length >= 8 && /^[+\d\s()\-\u00a0\u2010-\u2015\u202f]+$/.test(name)) return "מספר שמסתיים ב-" + digits.slice(-3);
+  if (digits.length >= 8 && /^[+\d\s()\-\u00a0\u2010-\u2015\u202f]+$/.test(name)) return (typeof document !== "undefined" && document.documentElement.lang === "en" ? "Number ending in " : "מספר שמסתיים ב-") + digits.slice(-3);
   return name;
 }
 
@@ -153,7 +153,7 @@ export async function readChatFile(file: File): Promise<string> {
   const JSZip = (await import("jszip")).default;
   const zip = await JSZip.loadAsync(file);
   const txts = Object.values(zip.files).filter((f) => !f.dir && /\.txt$/i.test(f.name));
-  if (!txts.length) throw new Error("לא נמצא קובץ צ'אט בתוך ה-ZIP. ודאו שייצאתם את הצ'אט מוואטסאפ.");
+  if (!txts.length) throw new Error(typeof document !== "undefined" && document.documentElement.lang === "en" ? "No chat file found inside the ZIP. Make sure you exported the chat from WhatsApp." : "לא נמצא קובץ צ'אט בתוך ה-ZIP. ודאו שייצאתם את הצ'אט מוואטסאפ.");
   const preferred = txts.find((f) => /_chat\.txt$|whatsapp/i.test(f.name)) ?? txts[0];
   return preferred.async("string");
 }

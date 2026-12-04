@@ -1,8 +1,8 @@
 // Premium: the group's year summary, the media round, certificates and the Bit payment flow.
 // Everything about the chat is computed here, inside the phone. Nothing from the chat goes to the server:
 // the server only ever sees a one-way fingerprint of the chat (to remember that it was unlocked) and the payment code.
-import { openPass } from "../pass";
-import { openScan } from "../scan";
+import { openPass } from "./pass";
+import { openScan } from "./scan";
 import JSZip from "jszip";
 import { getApp } from "firebase/app";
 import { gsap } from "gsap";
@@ -22,8 +22,8 @@ const SALE_END = Date.UTC(2026, 10, 30, 21, 59, 59);
 const SALE = () => Date.now() < SALE_END && Date.now() >= Date.UTC(2026, 10, 26, 14, 0, 0);
 const PRICE_WAS = "14.90";
 const PRICE = "4.99"; // US dollars, the same number the server charges (functions/api/_pp.js)
-/** time left in the sale, in plain Hebrew ("2 ימים ו־5 שעות") */
-function saleLeft() { const ms = Math.max(0, SALE_END - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor((ms % 864e5) / 36e5), m = Math.floor((ms % 36e5) / 6e4); return d ? `${d === 1 ? "יום" : d + " ימים"}${h ? ` ו־${h === 1 ? "שעה" : h + " שעות"}` : ""}` : h ? `${h === 1 ? "שעה" : h + " שעות"}${m ? ` ו־${m} דק׳` : ""}` : `${m} דקות`; }
+/** time left in the sale, in plain English ("2 days and 5 hours") */
+function saleLeft() { const ms = Math.max(0, SALE_END - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor((ms % 864e5) / 36e5), m = Math.floor((ms % 36e5) / 6e4); return d ? `${d === 1 ? "1 day" : d + " days"}${h ? ` and ${h === 1 ? "1 hour" : h + " hours"}` : ""}` : h ? `${h === 1 ? "1 hour" : h + " hours"}${m ? ` and ${m} min` : ""}` : `${m} minutes`; }
 export const price = () => PRICE;
 const BIT_URL = "https://www.bitpay.co.il/app/me/826990EF-07DF-40B2-B8AE-9A7737DEE4ED";
 const BIT_NUM = "058-646-3236";
@@ -122,7 +122,7 @@ export function toast(t: string) {
 /** called once the chat is parsed (and again on every setup screen; cheap when nothing changed) */
 export async function useChat(msgs: Message[], name: string) {
   if (P.msgs === msgs) return;
-  P.msgs = msgs; P.name = !name || /^(_?chat|whatsapp.*|צ'?אט)$/i.test(name.trim()) ? "" : name; P.wrapped = null;
+  P.msgs = msgs; P.name = !name || /^(_?chat|whatsapp.*|group ?chat)$/i.test(name.trim()) ? "" : name; P.wrapped = null;
   const sample = msgs.filter((m) => m.ts && m.text && !m.media).slice(0, 400).map((m) => `${Math.floor(m.ts! / 60000)}|${m.text}`).join("\n");
   P.key = sample.length > 200 ? hash20(sample) : "";
   P.excluded = new Set(store.get("pm_ex_" + P.key, []));
@@ -181,9 +181,9 @@ async function sendBlob(id: string): Promise<Blob | null> {
 const canOpus = () => { try { const a = document.createElement("audio"); return !!(a.canPlayType('audio/ogg; codecs="opus"') || a.canPlayType("audio/ogg")); } catch { return false; } };
 
 // ---------------------------------------------------------------- the media round
-const MTITLE: Record<Kind, string> = { audio: "🎙️ של מי הקול?", image: "📸 מי שלח את התמונה?", sticker: "🤡 של מי הסטיקר?", video: "🎬 מי שלח את הסרטון?", gif: "🎬 מי שלח את הגיף?" };
-const MHOOK: Record<Kind, string> = { audio: "הקלטה מהקבוצה", image: "תמונה מהקבוצה", sticker: "סטיקר מהקבוצה", video: "סרטון מהקבוצה", gif: "גיף מהקבוצה" };
-export const mediaTitle = (k: Kind) => MTITLE[k] || "סבב המדיה";
+const MTITLE: Record<Kind, string> = { audio: "🎙️ Whose voice is this?", image: "📸 Who sent this photo?", sticker: "🤡 Whose sticker is this?", video: "🎬 Who sent this video?", gif: "🎬 Who sent this GIF?" };
+const MHOOK: Record<Kind, string> = { audio: "Voice note from the group", image: "Photo from the group", sticker: "Sticker from the group", video: "Video from the group", gif: "GIF from the group" };
+export const mediaTitle = (k: Kind) => MTITLE[k] || "Media round";
 
 /** media questions for a new game: the full round with premium, one taste without */
 export function mediaQs(pool: string[], total: number, seen?: Set<string>) {
@@ -201,7 +201,7 @@ export function mediaQs(pool: string[], total: number, seen?: Set<string>) {
     if (!Object.values(byKind).some((l) => l.length)) break;
   }
   return out.map((it, i) => ({ type: "media", mf: it.id, mk: it.kind, key: "m:" + it.id, title: MTITLE[it.kind], text: "", hook: MHOOK[it.kind], answer: it.author, author: it.author, ts: it.ts,
-    reveal: !P.on && i === 0 ? "🔒 עוד המון כאלה בפרימיום: הקלטות, תמונות, סטיקרים וסרטונים מהקבוצה" : "" }));
+    reveal: !P.on && i === 0 ? "🔒 Tons more in Premium: voice notes, photos, stickers and videos from the group" : "" }));
 }
 // ---------------------------------------------------------------- the secrets round (premium only, inside the game)
 // spicy questions from the same numbers as the secret files: who ignores whom, who is obsessed with whom, and so on.
@@ -209,23 +209,23 @@ export function mediaQs(pool: string[], total: number, seen?: Set<string>) {
 export function secretQs(pool: string[], seen?: Set<string>) {
   if (!P.on || !hasWrapped()) return [];
   const D = P.wrapped, has = (n: string) => pool.includes(n), out: any[] = [], nm = plainName;
-  const add = (key: string, ok: boolean, q: () => any) => { if (ok && !(seen && seen.has("s:" + key))) { const x = q(); out.push({ type: "secret", key: "s:" + key, title: "🔒 סבב הסודות", hook: "מתוך התיקים הסודיים של בובי", ...x, author: x.answer }); } };
-  add("crush", !!D.crush && has(D.crush.a) && has(D.crush.b), () => ({ text: `מי בקבוצה מת על ${nm(D.crush.b)}?`, answer: D.crush.a, ex: D.crush.b,
-    reveal: `${Math.round(D.crush.share * 100)}% מכל התשובות של ${nm(D.crush.a)} הולכות ל${nm(D.crush.b)}. ובחזרה? רק ${Math.round(D.crush.back * 100)}%. אאוץ' 💔` }));
-  add("ignore", !!D.ignore && has(D.ignore.a) && has(D.ignore.b), () => ({ text: `מי מתעלם הכי הרבה מ${nm(D.ignore.b)}?`, answer: D.ignore.a, ex: D.ignore.b,
-    reveal: `ענה ל${nm(D.ignore.b)} רק ${fmt(D.ignore.n)} פעמים כל השנה. לשאר הקבוצה? ${fmt(D.ignore.others)}. 🧊` }));
-  add("fan", !!D.fan && has(D.fan.a) && has(D.fan.b), () => ({ text: `מי צוחק מכל דבר ש${nm(D.fan.b)} כותב?`, answer: D.fan.a, ex: D.fan.b,
-    reveal: `צחק על ההודעות של ${nm(D.fan.b)} ${fmt(D.fan.n)} פעמים. זה כבר מועדון מעריצים 🤡` }));
-  add("mention", !!D.mention && has(D.mention.from) && has(D.mention.to), () => ({ text: `מי כותב את השם של ${nm(D.mention.to)} הכי הרבה?`, answer: D.mention.from, ex: D.mention.to,
-    reveal: `${fmt(D.mention.n)} פעמים. מישהו פה חושב על ${nm(D.mention.to)} יותר מדי 😳` }));
-  add("mono", !!D.monologue && has(D.monologue.who), () => ({ text: `מי שלח ${fmt(D.monologue.n)} הודעות ברצף, בלי שאף אחד אחר אמר מילה?`, answer: D.monologue.who,
-    reveal: `הרצאה פרטית לקבוצה. אף אחד לא העז לקטוע 🎤` }));
-  add("ghost", !!D.ghost && has(D.ghost.who), () => ({ text: `מי שאל ״${D.ghost.t}״ וחיכה ${fmt(Math.round(D.ghost.g / 3600e3))} שעות לתשובה?`, answer: D.ghost.who,
-    reveal: `כולם קראו. אף אחד לא ענה. השאלה עדיין מרחפת שם 👻` }));
-  add("deleted", !!D.deleted && has(D.deleted[0]), () => ({ text: "מי מחק הכי הרבה הודעות בקבוצה?", answer: D.deleted[0],
-    reveal: `${fmt(D.deleted[1])} הודעות נעלמו. מה היה כתוב שם? רק מי שהספיק לקרוא יודע 👀` }));
-  add("missing", !!D.missing && has(D.missing.who), () => ({ text: `מי נעלם מהקבוצה ל־${fmt(D.missing.days)} ימים בלי מילה?`, answer: D.missing.who,
-    reveal: `ופספס ${fmt(D.missing.missed)} הודעות. ברוך שובך 🕵️` }));
+  const add = (key: string, ok: boolean, q: () => any) => { if (ok && !(seen && seen.has("s:" + key))) { const x = q(); out.push({ type: "secret", key: "s:" + key, title: "🔒 Secrets round", hook: "From Bubbi's secret files", ...x, author: x.answer }); } };
+  add("crush", !!D.crush && has(D.crush.a) && has(D.crush.b), () => ({ text: `Who in the group is obsessed with ${nm(D.crush.b)}?`, answer: D.crush.a, ex: D.crush.b,
+    reveal: `${Math.round(D.crush.share * 100)}% of all ${nm(D.crush.a)}'s replies go to ${nm(D.crush.b)}. And back? Only ${Math.round(D.crush.back * 100)}%. Ouch 💔` }));
+  add("ignore", !!D.ignore && has(D.ignore.a) && has(D.ignore.b), () => ({ text: `Who ignores ${nm(D.ignore.b)} the most?`, answer: D.ignore.a, ex: D.ignore.b,
+    reveal: `Replied to ${nm(D.ignore.b)} only ${fmt(D.ignore.n)} times all year. The rest of the group? ${fmt(D.ignore.others)}. 🧊` }));
+  add("fan", !!D.fan && has(D.fan.a) && has(D.fan.b), () => ({ text: `Who laughs at everything ${nm(D.fan.b)} writes?`, answer: D.fan.a, ex: D.fan.b,
+    reveal: `Laughed at ${nm(D.fan.b)}'s messages ${fmt(D.fan.n)} times. That's a fan club 🤡` }));
+  add("mention", !!D.mention && has(D.mention.from) && has(D.mention.to), () => ({ text: `Who writes ${nm(D.mention.to)}'s name the most?`, answer: D.mention.from, ex: D.mention.to,
+    reveal: `${fmt(D.mention.n)} times. Someone here thinks about ${nm(D.mention.to)} way too much 😳` }));
+  add("mono", !!D.monologue && has(D.monologue.who), () => ({ text: `Who sent ${fmt(D.monologue.n)} messages in a row without anyone else saying a word?`, answer: D.monologue.who,
+    reveal: `A private TED talk for the group. Nobody dared interrupt 🎤` }));
+  add("ghost", !!D.ghost && has(D.ghost.who), () => ({ text: `Who asked "${D.ghost.t}" and waited ${fmt(Math.round(D.ghost.g / 3600e3))} hours for an answer?`, answer: D.ghost.who,
+    reveal: `Everyone read it. Nobody replied. The question is still floating out there 👻` }));
+  add("deleted", !!D.deleted && has(D.deleted[0]), () => ({ text: "Who deleted the most messages in the group?", answer: D.deleted[0],
+    reveal: `${fmt(D.deleted[1])} messages vanished. What did they say? Only those who got to read them know 👀` }));
+  add("missing", !!D.missing && has(D.missing.who), () => ({ text: `Who vanished from the group for ${fmt(D.missing.days)} days without a word?`, answer: D.missing.who,
+    reveal: `And missed ${fmt(D.missing.missed)} messages. Welcome back 🕵️` }));
   // the spiciest first, then a pinch of luck; at most three a game so it stays special
   const spicy = ["s:crush", "s:ignore", "s:fan", "s:mention"];
   const a = shuffle(out.filter((q) => spicy.includes(q.key))), b = shuffle(out.filter((q) => !spicy.includes(q.key)));
@@ -235,7 +235,7 @@ export function secretQs(pool: string[], seen?: Set<string>) {
 function shuffle<T>(a: T[]): T[] { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
 
 /** what the question bubble shows for a media question; the element fills itself once the file is here */
-export const mediaHtml = (q: any) => `<div class="mq" data-f="${esc(q.mf)}" data-k="${esc(q.mk)}"><span class="mq-load">טוען…</span></div>`;
+export const mediaHtml = (q: any) => `<div class="mq" data-f="${esc(q.mf)}" data-k="${esc(q.mk)}"><span class="mq-load">Loading…</span></div>`;
 
 function observeMedia() {
   const fill = () => document.querySelectorAll<HTMLElement>(".mq:not([data-on])").forEach((el) => { el.dataset.on = "1"; drawMedia(el); });
@@ -246,25 +246,25 @@ async function drawMedia(el: HTMLElement) {
   let u = P.urls.get(id) || (P.entries.size ? await urlOf(id) : null);
   if (!el.isConnected) return;
   if (!u) {
-    el.innerHTML = `<span class="mq-load">${P.phone.failed ? "👀 תסתכלו על המסך הגדול" : "מגיע מהמסך הגדול… <span class='mq-dots'><i></i><i></i><i></i></span>"}</span>`;
+    el.innerHTML = `<span class="mq-load">${P.phone.failed ? "👀 Look at the big screen" : "Coming from the big screen… <span class='mq-dots'><i></i><i></i><i></i></span>"}</span>`;
     el.dataset.wait = "1"; return;
   }
   delete el.dataset.wait;
   if (k === "image" || k === "sticker") el.innerHTML = `<img src="${u}" alt="" class="${k}">`;
   else if (k === "video" || k === "gif") {
-    el.innerHTML = `<video src="${u}" playsinline ${k === "gif" ? "muted loop" : ""} autoplay preload="auto"></video>${k === "video" ? `<button class="mq-play" hidden>▶︎ להפעיל</button>` : ""}`;
+    el.innerHTML = `<video src="${u}" playsinline ${k === "gif" ? "muted loop" : ""} autoplay preload="auto"></video>${k === "video" ? `<button class="mq-play" hidden>▶︎ Play</button>` : ""}`;
     const v = el.querySelector("video")!, b = el.querySelector<HTMLButtonElement>(".mq-play");
     v.play().catch(() => { if (b) { b.hidden = false; } else { v.muted = true; v.play().catch(() => {}); } });
     if (b) b.onclick = (e) => { e.stopPropagation(); b.hidden = true; P.opts?.music?.pause(); v.currentTime = 0; v.play().catch(() => {}); };
-    if (k === "video") { v.onplay = () => P.opts?.music?.pause(); v.onended = () => { P.opts?.music?.resume(); if (b) { b.textContent = "↻ שוב"; b.hidden = false; } }; }
+    if (k === "video") { v.onplay = () => P.opts?.music?.pause(); v.onended = () => { P.opts?.music?.resume(); if (b) { b.textContent = "↻ Again"; b.hidden = false; } }; }
   } else if (k === "audio") {
-    el.innerHTML = `<div class="mq-aud"><button class="mq-btn" aria-label="להשמיע">▶︎</button><div class="mq-wave">${Array.from({ length: 22 }, (_, i) => `<i style="animation-delay:-${(i * 137 % 100) / 100}s"></i>`).join("")}</div></div><audio src="${u}" preload="auto"></audio>`;
+    el.innerHTML = `<div class="mq-aud"><button class="mq-btn" aria-label="Play">▶︎</button><div class="mq-wave">${Array.from({ length: 22 }, (_, i) => `<i style="animation-delay:-${(i * 137 % 100) / 100}s"></i>`).join("")}</div></div><audio src="${u}" preload="auto"></audio>`;
     const a = el.querySelector("audio")!, b = el.querySelector<HTMLButtonElement>(".mq-btn")!, box = el.querySelector(".mq-aud")!;
     let stopT: any = 0;
     const play = () => { clearTimeout(stopT); a.currentTime = 0; P.opts?.music?.pause(); a.play().then(() => { box.classList.add("on"); b.textContent = "⏸"; stopT = setTimeout(stop, 4800); }).catch(() => { box.classList.remove("on"); b.textContent = "▶︎"; b.classList.add("pulse"); }); };
     const stop = () => { a.pause(); box.classList.remove("on"); b.textContent = "↻"; P.opts?.music?.resume(); };
     b.onclick = (e) => { e.stopPropagation(); b.classList.remove("pulse"); if (box.classList.contains("on")) stop(); else play(); };
-    a.onerror = () => { el.innerHTML = `<span class="mq-load">🔊 ההקלטה מתנגנת במסך הגדול</span>`; };
+    a.onerror = () => { el.innerHTML = `<span class="mq-load">🔊 Voice note is playing on the big screen</span>`; };
     play();
   }
 }
@@ -352,19 +352,19 @@ export function phoneReset() { if (P.phoneKey) { P.key = ""; P.phoneKey = 0; } t
 
 // ---------------------------------------------------------------- review the media before the game
 export function review(done?: () => void) {
-  const tabs: [string, string][] = [["all", "הכל"], ["audio", "🎙️ הקלטות"], ["image", "📸 תמונות"], ["sticker", "🤡 סטיקרים"], ["video", "🎬 סרטונים"]];
+  const tabs: [string, string][] = [["all", "All"], ["audio", "🎙️ Voice notes"], ["image", "📸 Photos"], ["sticker", "🤡 Stickers"], ["video", "🎬 Videos"]];
   let tab = "all";
   const root = layer("pm-review");
   const draw = () => {
     const list = P.items.filter((it: Item) => tab === "all" || it.kind === tab || (tab === "video" && it.kind === "gif"));
     root.innerHTML = `<div class="pm-sheet">
-      <div class="pm-head"><b>עוברים על המדיה</b><button class="pm-x" id="pm-close" aria-label="Close">✕</button></div>
-      <p class="pm-dim">כל מה שבצ'אט נשאר בטלפון שלך. מקישים על פריט כדי להוריד אותו מהמשחק, ושוב כדי להחזיר.</p>
+      <div class="pm-head"><b>Review the media</b><button class="pm-x" id="pm-close" aria-label="Close">✕</button></div>
+      <p class="pm-dim">Everything in your chat stays on your phone. Tap an item to take it out of the game, tap again to put it back.</p>
       <div class="pm-tabs">${tabs.map(([k, t]) => `<button data-t="${k}" aria-pressed="${tab === k}">${t}</button>`).join("")}</div>
       <p class="pm-dim" id="pm-cnt"></p>
-      <div class="pm-grid">${list.map((it: Item) => `<button class="pm-tile ${P.excluded.has(it.id) ? "out" : ""}" data-id="${esc(it.id)}" data-k="${it.kind}"><span class="pm-th">${it.kind === "audio" ? "🎙️" : ""}</span><small>${esc(plainName(it.author))}</small><em>✕</em></button>`).join("") || `<p class="pm-dim">אין פה כלום מהסוג הזה.</p>`}</div>
-      <button class="pm-btn" id="pm-ok">סיימתי</button></div>`;
-    const cnt = () => { const out = P.items.filter((it: Item) => P.excluded.has(it.id)).length; root.querySelector("#pm-cnt")!.textContent = `${fmt(P.items.length - out)} פריטים במשחק${out ? `, ${fmt(out)} הורדו` : ""}`; };
+      <div class="pm-grid">${list.map((it: Item) => `<button class="pm-tile ${P.excluded.has(it.id) ? "out" : ""}" data-id="${esc(it.id)}" data-k="${it.kind}"><span class="pm-th">${it.kind === "audio" ? "🎙️" : ""}</span><small>${esc(plainName(it.author))}</small><em>✕</em></button>`).join("") || `<p class="pm-dim">Nothing here of this type.</p>`}</div>
+      <button class="pm-btn" id="pm-ok">Done</button></div>`;
+    const cnt = () => { const out = P.items.filter((it: Item) => P.excluded.has(it.id)).length; root.querySelector("#pm-cnt")!.textContent = `${fmt(P.items.length - out)} items in the game${out ? `, ${fmt(out)} removed` : ""}`; };
     cnt();
     root.querySelectorAll<HTMLButtonElement>(".pm-tabs button").forEach((b) => (b.onclick = () => { tab = b.dataset.t!; draw(); }));
     root.querySelectorAll<HTMLButtonElement>(".pm-tile").forEach((b) => (b.onclick = () => {
@@ -1305,8 +1305,8 @@ function tick(t: number) { if (!W) return; const s = W.slides[W.cur]; if (s && s
 const later = (fn: () => void, ms: number) => { if (W) W.timers.push(setTimeout(fn, ms)); };
 function count(sel: string, to: number, ms = 1300) { const el = W?.root.querySelector(sel) as HTMLElement | null; if (!el) return; const t0 = performance.now();
   // size the number for its final value before it starts counting, so the last digits never run off the screen
-  { el.style.whiteSpace = "nowrap"; el.textContent = to.toLocaleString("he-IL"); const slide = el.closest(".slide") as HTMLElement | null, avail = (slide ? slide.clientWidth : 360) - 48; let fs = parseFloat(getComputedStyle(el).fontSize) || 100, n = 0;
-    while (el.scrollWidth > avail && fs > 24 && n++ < 25) { fs *= .92; el.style.fontSize = fs + "px"; } el.textContent = "0"; } (function f(t: number) { const k = Math.min(1, (t - t0) / ms), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = v.toLocaleString("he-IL"); if (k < 1 && Math.random() < .3) sfx("tick"); if (k < 1) requestAnimationFrame(f); else { sfx("land"); burst(el as HTMLElement); if (!RM()) el.animate([{ transform: "scale(1)" }, { transform: "scale(1.16)", filter: "drop-shadow(0 0 18px #fff8)" }, { transform: "scale(1)" }], { duration: 380, easing: "cubic-bezier(.2,1.5,.35,1)" }); } })(t0); }
+  { el.style.whiteSpace = "nowrap"; el.textContent = to.toLocaleString("en-US"); const slide = el.closest(".slide") as HTMLElement | null, avail = (slide ? slide.clientWidth : 360) - 48; let fs = parseFloat(getComputedStyle(el).fontSize) || 100, n = 0;
+    while (el.scrollWidth > avail && fs > 24 && n++ < 25) { fs *= .92; el.style.fontSize = fs + "px"; } el.textContent = "0"; } (function f(t: number) { const k = Math.min(1, (t - t0) / ms), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = v.toLocaleString("en-US"); if (k < 1 && Math.random() < .3) sfx("tick"); if (k < 1) requestAnimationFrame(f); else { sfx("land"); burst(el as HTMLElement); if (!RM()) el.animate([{ transform: "scale(1)" }, { transform: "scale(1.16)", filter: "drop-shadow(0 0 18px #fff8)" }, { transform: "scale(1)" }], { duration: 380, easing: "cubic-bezier(.2,1.5,.35,1)" }); } })(t0); }
 const RM = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
 /** a hit you feel: the stage shakes and the screen flashes */
 function impact(power = 1) {
@@ -1587,11 +1587,11 @@ function personFacts(msgs: Message[]) {
     if (m.edited) f.edit++;
     const t = m.text || "";
     if (t) {
-      if (/חח{2,}|😂|🤣/.test(t)) f.laugh++;
+      if (/\b(?:ha){2,}|\blo+l\b|\blmf?ao+\b|😂|🤣/i.test(t)) f.laugh++;
       if (/\?/.test(t)) f.q++;
-      f.achi += (t.match(/אחי/g) || []).length;
-      if (/([א-ת])\1{3,}/.test(t)) f.stretch++;
-      if (/@כולם|@everyone|@all/i.test(t)) f.tag++;
+      f.achi += (t.match(/\bbro\b/gi) || []).length;
+      if (/([a-z])\1{3,}/i.test(t)) f.stretch++;
+      if (/@everyone|@all|@here/i.test(t)) f.tag++;
       if (t.length > f.long) f.long = t.length;
       for (const e of t.match(EMO) || []) f.emo.set(e, (f.emo.get(e) || 0) + 1);
     }
@@ -1603,23 +1603,23 @@ function personFacts(msgs: Message[]) {
 type Title = { e: string; t: string; r: string; tag: string };
 // [metric, minimum, emoji, title, reason, danger level 1-3]
 const TITLES: [string, number, string, string, (v: number, f: any) => string, number][] = [
-  ["n", 50, "🗣️", "חופר בדרגת דוקטורט", (v) => `${fmt(v)} הודעות השנה. האצבעות ביקשו חופש והוא אמר לא.`, 3],
-  ["stick", 8, "🤡", "מילים זה למתחילים", (v) => `${fmt(v)} סטיקרים. כתב משפט שלם פעם אחת, ב־2019.`, 2],
-  ["voice", 4, "🎙️", "פודקאסטר בלי מאזינים", (v) => `${fmt(v)} הקלטות. אף אחד לא שמע אחת מהן עד הסוף.`, 3],
-  ["night", 15, "🧛", "ערפד מוסמך", (v) => `${fmt(v)} הודעות בין חצות לחמש. השמש? לא מכירים.`, 3],
-  ["gapd", 14, "🕵️", "נעלם במשולש ברמודה", (v) => `${fmt(v)} ימים בלי מילה. כבר הדפסנו מודעות.`, 2],
-  ["fastn", 1, "⚡", "אין לו חיים, יש לו התראות", (v, f) => `עונה תוך ${fmt(f.fast)} שניות. הטלפון דבוק לו ליד.`, 3],
-  ["laugh", 8, "😂", "קהל מקצועי", (v) => `צחק ${fmt(v)} פעמים. גם כשזה ממש לא היה מצחיק.`, 1],
-  ["long", 250, "📜", "כותב ספרים בקבוצה", (v) => `הודעה אחת של ${fmt(v)} תווים. אף אחד לא קרא עד הסוף.`, 2],
-  ["q", 15, "❓", "גוגל של העניים", (v) => `${fmt(v)} שאלות בקבוצה. יש גוגל, אחי. בחינם.`, 2],
-  ["edit", 4, "✏️", "העורך הראשי", (v) => `ערך ${fmt(v)} הודעות. כולם כבר ראו מה היה כתוב שם.`, 2],
-  ["start", 8, "🧟", "מעיר המתים", (v) => `החיה את הקבוצה ${fmt(v)} פעמים אחרי שכולם נעלמו.`, 1],
-  ["achi", 15, "🤝", "שגריר ה״אחי״", (v) => `אמר ״אחי״ ${fmt(v)} פעמים. אחי. די.`, 1],
-  ["img", 8, "📸", "פפראצי של הקבוצה", (v) => `${fmt(v)} תמונות. אף אחד לא ביקש אף אחת מהן.`, 2],
-  ["morning", 25, "🐓", "תרנגול הבוקר", (v) => `${fmt(v)} הודעות לפני 10 בבוקר. מי מדבר בשעות האלה??`, 1],
-  ["stretch", 6, "🫠", "מאריך אותיותתתתת", (v) => `${fmt(v)} הודעות עם אותיות כפולותתתת. המקלדת בוכה.`, 1],
-  ["tag", 3, "📢", "הרמקול של הקבוצה", (v) => `תייג את כולם ${fmt(v)} פעמים. כולם שונאים את זה בשקט.`, 3],
-  ["emo", 5, "🔁", "מכונת אימוג׳ים", (v, f) => `${f.fe[0]} ${fmt(f.fe[1])} פעמים. זה כבר לא אימוג׳י, זו אישיות.`, 1],
+  ["n", 50, "🗣️", "PhD-level yapper", (v) => `${fmt(v)} messages this year. The fingers begged for a break and he said no.`, 3],
+  ["stick", 8, "🤡", "Words are for beginners", (v) => `${fmt(v)} stickers. Wrote a full sentence once, in 2019.`, 2],
+  ["voice", 4, "🎙️", "Podcaster with no listeners", (v) => `${fmt(v)} voice notes. Nobody listened to a single one till the end.`, 3],
+  ["night", 15, "🧛", "Certified vampire", (v) => `${fmt(v)} messages between midnight and 5am. The sun? Never heard of her.`, 3],
+  ["gapd", 14, "🕵️", "Lost in the Bermuda Triangle", (v) => `${fmt(v)} days without a word. We already printed posters.`, 2],
+  ["fastn", 1, "⚡", "No life, just notifications", (v, f) => `Replies within ${fmt(f.fast)} seconds. Phone glued to the hand.`, 3],
+  ["laugh", 8, "😂", "Professional laugh track", (v) => `Laughed ${fmt(v)} times. Even when it was not funny at all.`, 1],
+  ["long", 250, "📜", "Novelist of the group", (v) => `One message of ${fmt(v)} characters. Nobody read it to the end.`, 2],
+  ["q", 15, "❓", "Google for the broke", (v) => `${fmt(v)} questions in the group. Google exists, bro. It's free.`, 2],
+  ["edit", 4, "✏️", "Editor in chief", (v) => `Edited ${fmt(v)} messages. Everyone already saw what it said.`, 2],
+  ["start", 8, "🧟", "Wakes the dead", (v) => `Revived the group ${fmt(v)} times after everyone disappeared.`, 1],
+  ["achi", 15, "🤝", "Bro ambassador", (v) => `Said "bro" ${fmt(v)} times. Bro. Stop.`, 1],
+  ["img", 8, "📸", "Group paparazzi", (v) => `${fmt(v)} photos. Nobody asked for a single one.`, 2],
+  ["morning", 25, "🐓", "Morning rooster", (v) => `${fmt(v)} messages before 10am. Who even talks at these hours??`, 1],
+  ["stretch", 6, "🫠", "Stretches lettersssss", (v) => `${fmt(v)} messages with doubled lettersss. The keyboard is crying.`, 1],
+  ["tag", 3, "📢", "The group's loudspeaker", (v) => `Tagged everyone ${fmt(v)} times. Everyone hates it quietly.`, 3],
+  ["emo", 5, "🔁", "Emoji machine", (v, f) => `${f.fe[0]} ${fmt(f.fe[1])} times. That's not an emoji anymore, that's a personality.`, 1],
 ];
 function certTitles(players: string[]): Map<string, Title> {
   const F = personFacts(P.msgs), out = new Map<string, Title>(), used = new Set<string>();
@@ -1637,36 +1637,36 @@ function certTitles(players: string[]): Map<string, Title> {
   for (const [, p, ti] of pairs) { if (out.has(p) || used.has(TITLES[ti][3])) continue; const [k, , e, t, r, d] = TITLES[ti]; const f = F.get(p); out.set(p, { e: k === "emo" && f.fe ? f.fe[0] : e, t, r: r(disp(f, k), f), tag: "🔥".repeat(d) }); used.add(t); }
   for (const p of players) if (!out.has(p)) {
     const f = F.get(p);
-    out.set(p, !f ? { e: "🎟️", t: "אורח כבוד", r: "לא כתב אף מילה בקבוצה, ובא לאסוף נקודות על חשבוננו.", tag: "🔥" }
-      : f.n < 40 ? { e: "👀", t: "הצופה השקט", r: `רק ${fmt(f.n)} הודעות. קורא הכל, לא אומר כלום. מפחיד.`, tag: "🔥🔥" }
-      : { e: "🧱", t: "רהיט של הקבוצה", r: `${fmt(f.n)} הודעות. תמיד שם, אף פעם לא במרכז. כמו ספה.`, tag: "🔥" });
+    out.set(p, !f ? { e: "🎟️", t: "Guest of honor", r: "Didn't write a single word in the group, and came to collect points on our dime.", tag: "🔥" }
+      : f.n < 40 ? { e: "👀", t: "The silent watcher", r: `Only ${fmt(f.n)} messages. Reads everything, says nothing. Creepy.`, tag: "🔥🔥" }
+      : { e: "🧱", t: "Group furniture", r: `${fmt(f.n)} messages. Always there, never the center. Like a couch.`, tag: "🔥" });
   }
   return out;
 }
-const placeLine = (place: number, score: number, total: number) => !score ? "" : place === 1 ? `👑 ניצח את כולם הערב עם ${fmt(score)} נקודות` : place === total && total > 2 ? `מקום אחרון במשחק. לפחות התעודה יפה.` : `מקום ${place} במשחק, ${fmt(score)} נקודות`;
+const placeLine = (place: number, score: number, total: number) => !score ? "" : place === 1 ? `👑 Beat everyone tonight with ${fmt(score)} points` : place === total && total > 2 ? `Last place in the game. At least the certificate looks good.` : `Place ${place} in the game, ${fmt(score)} points`;
 
 export function certificates(players: string[], scores: Record<string, number>, from = "end") {
   if (!P.on) { buy(from); return; }
-  if (!P.msgs.length) { P.opts?.toast?.("צריך להעלות את הצ'אט בשביל תעודות"); return; }
+  if (!P.msgs.length) { P.opts?.toast?.("Upload the chat to get certificates"); return; }
   try { P.opts?.net?.bump("certs_open"); } catch {}
   const T = certTitles(players), rank = Object.entries(scores || {}).sort((a, b) => b[1] - a[1]).map((r) => r[0]);
   const list = players.map((p) => ({ p, ...T.get(p)!, place: rank.indexOf(p) + 1, score: scores?.[p] || 0, total: players.length }));
   let cur = 0;
   const root = layer("pm-certs");
-  root.innerHTML = `<div class="pm-sheet wide"><div class="pm-head"><b>🎓 התעודות של הערב</b><button class="pm-x" aria-label="Close">✕</button></div>
+  root.innerHTML = `<div class="pm-sheet wide"><div class="pm-head"><b>🎓 Tonight's certificates</b><button class="pm-x" aria-label="Close">✕</button></div>
     <div class="pm-cview"><canvas width="1080" height="1920" id="pm-cv"></canvas></div>
-    <div class="pm-cnav"><button class="pm-nav" id="pm-prev" aria-label="הקודמת">→</button><span id="pm-cnt"></span><button class="pm-nav" id="pm-next" aria-label="הבאה">←</button></div>
-    <button class="pm-btn" id="pm-save">📲 שמירה לסטורי</button></div>`;
+    <div class="pm-cnav"><button class="pm-nav" id="pm-prev" aria-label="Previous">←</button><span id="pm-cnt"></span><button class="pm-nav" id="pm-next" aria-label="Next">→</button></div>
+    <button class="pm-btn" id="pm-save">📲 Save to story</button></div>`;
   root.querySelector<HTMLButtonElement>(".pm-x")!.onclick = () => root.remove();
   const cv = root.querySelector<HTMLCanvasElement>("#pm-cv")!; let bud: HTMLImageElement | null = null;
   const show = async (i: number) => {
-    cur = (i + list.length) % list.length; root.querySelector("#pm-cnt")!.textContent = `${cur + 1} מתוך ${list.length}`;
+    cur = (i + list.length) % list.length; root.querySelector("#pm-cnt")!.textContent = `${cur + 1} of ${list.length}`;
     if (!bud) { await fonts(); bud = await budImage("party"); }
     drawCert(cv, list[cur], bud); cv.animate([{ transform: "translateX(30px) rotate(2deg)", opacity: .3 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.2,1.4,.4,1)" });
   };
   root.querySelector<HTMLButtonElement>("#pm-next")!.onclick = () => show(cur + 1);
   root.querySelector<HTMLButtonElement>("#pm-prev")!.onclick = () => show(cur - 1);
-  root.querySelector<HTMLButtonElement>("#pm-save")!.onclick = () => share(cv, `תעודה-${plainName(list[cur].p)}.png`, "תעודה מ״מי אמר את זה?״");
+  root.querySelector<HTMLButtonElement>("#pm-save")!.onclick = () => share(cv, `certificate-${plainName(list[cur].p)}.png`, "Certificate from Who Said It?");
   // swipe on the certificate itself
   let x0 = 0; cv.addEventListener("pointerdown", (e) => { x0 = e.clientX; }); cv.addEventListener("pointerup", (e) => { const dx = e.clientX - x0; if (Math.abs(dx) > 40) show(cur + (dx < 0 ? 1 : -1)); });
   root.querySelector<HTMLElement>(".pm-cnav")!.hidden = list.length < 2;
@@ -1677,54 +1677,54 @@ function drawCert(cv: HTMLCanvasElement, x: any, bud: HTMLImageElement) {
   c.clearRect(0, 0, 1080, 1920); c.fillStyle = acc; c.fillRect(0, 0, 1080, 1920); dots(c, "#ffffff22");
   c.fillStyle = "#1d1636"; rr(c, 70, 150, 940, 1650, 50); c.fill(); c.fillStyle = "#fff3d1"; rr(c, 70, 130, 940, 1650, 50); c.fill(); c.lineWidth = 10; c.strokeStyle = "#1d1636"; c.stroke();
   c.setLineDash([18, 14]); c.lineWidth = 5; c.strokeStyle = acc; rr(c, 110, 170, 860, 1570, 36); c.stroke(); c.setLineDash([]);
-  textLine(c, `תעודה מס׳ ${String(1000 + ([...x.p].reduce((a: number, ch: string) => a * 31 + ch.charCodeAt(0), 7) >>> 0) % 9000)}`, 540, 225, 30, "#8a7bb8", 700);
-  stickerText(c, "תעודה רשמית", 540, 320, 120, acc, "#fff", "#1d1636");
-  textLine(c, "ועדת הצ'אט מעניקה בגאווה (ובבושה) ל", 540, 430, 38, "#5a4a8a", 700);
+  textLine(c, `Certificate No. ${String(1000 + ([...x.p].reduce((a: number, ch: string) => a * 31 + ch.charCodeAt(0), 7) >>> 0) % 9000)}`, 540, 225, 30, "#8a7bb8", 700);
+  stickerText(c, "OFFICIAL CERTIFICATE", 540, 320, 120, acc, "#fff", "#1d1636");
+  textLine(c, "The chat committee proudly (and shamefully) awards", 540, 430, 38, "#5a4a8a", 700);
   stickerText(c, plainName(x.p), 540, 560, 170, "#1d1636", "#fff3d1", "#fff3d1", 860);
   c.font = '140px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(x.e, 540, 760);
-  textLine(c, "את התואר", 540, 870, 40, "#5a4a8a", 700);
+  textLine(c, "the title of", 540, 870, 40, "#5a4a8a", 700);
   stickerText(c, x.t, 540, 975, 118, acc, "#fff", "#1d1636", 880);
   // the reason in a speech bubble, the joke lives here
   c.fillStyle = "#fff"; rr(c, 150, 1060, 780, 200, 34); c.fill(); c.lineWidth = 6; c.strokeStyle = "#1d1636"; c.stroke();
   c.beginPath(); c.moveTo(760, 1258); c.lineTo(800, 1305); c.lineTo(820, 1258); c.closePath(); c.fill(); c.stroke(); c.fillStyle = "#fff"; c.fillRect(756, 1250, 70, 8);
   textLine(c, x.r, 540, 1125, 44, "#1d1636", 700, 700);
-  textLine(c, `רמת סכנה: ${x.tag}`, 540, 1345, 40, "#5a4a8a", 700);
+  textLine(c, `Danger level: ${x.tag}`, 540, 1345, 40, "#5a4a8a", 700);
   const pl = placeLine(x.place, x.score, x.total); if (pl) textLine(c, pl, 540, 1410, 40, acc === "#ffa928" ? "#b26b00" : acc, 700, 860);
   c.drawImage(bud, 150, 1410, 230, 268);
   c.save(); c.strokeStyle = "#1d1636"; c.lineWidth = 4; c.beginPath(); c.moveTo(180, 1690); c.bezierCurveTo(220, 1668, 250, 1708, 290, 1678); c.bezierCurveTo(310, 1668, 330, 1693, 350, 1683); c.stroke(); c.restore();
-  textLine(c, "בובי, יו״ר הוועדה", 265, 1715, 26, "#5a4a8a", 700, 300);
+  textLine(c, "Bubbi, committee chair", 265, 1715, 26, "#5a4a8a", 700, 300);
   c.save(); c.translate(770, 1580); c.rotate(-.22); c.beginPath(); c.arc(0, 0, 150, 0, 7); c.fillStyle = acc; c.fill(); c.lineWidth = 8; c.strokeStyle = "#1d1636"; c.stroke();
   c.beginPath(); c.arc(0, 0, 122, 0, 7); c.setLineDash([10, 8]); c.lineWidth = 4; c.strokeStyle = "#fff"; c.stroke(); c.setLineDash([]);
-  stickerText(c, "מי אמר", 0, -30, 74, "#fff", "#1d1636", "#1d1636", 240); stickerText(c, "את זה?", 0, 45, 74, "#ffd23f", "#1d1636", "#1d1636", 240); c.restore();
-  textLine(c, `${P.name || "הקבוצה"} · ${new Date().getDate()} ב${MONTHS[new Date().getMonth()]} ${new Date().getFullYear()} · אין ערעורים`, 540, 1761, 26, "#5a4a8a", 700, 860);
+  stickerText(c, "WHO SAID", 0, -30, 74, "#fff", "#1d1636", "#1d1636", 240); stickerText(c, "IT?", 0, 45, 74, "#ffd23f", "#1d1636", "#1d1636", 240); c.restore();
+  textLine(c, `${P.name || "The group"} · ${new Date().getDate()} ${MONTHS[new Date().getMonth()]} ${new Date().getFullYear()} · no appeals`, 540, 1761, 26, "#5a4a8a", 700, 860);
 }
 
 // ---------------------------------------------------------------- selling it: home showcase + a teaser built from the group's own chat
 const pick = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 export function showcaseHtml() {
-  return `<section class="pmx-show" id="pmx-show" aria-label="פרימיום">
+  return `<section class="pmx-show" id="pmx-show" aria-label="Premium">
     <div class="pmx-ring"></div><div class="pmx-spark" aria-hidden="true"><i>✨</i><i>⭐</i><i>✨</i><i>💫</i><i>✨</i></div>
-    <span class="pmx-stamp" aria-hidden="true">מסווג</span>
-    <span class="pmx-badge">⭐ תוספת פרימיום · לא חובה</span>
-    <p class="pmx-freeline">המשחק עצמו חינמי לגמרי. זה בונוס למי שרוצה עוד 👇</p>
-    <h3 class="pmx-t">הצ'אט שלכם מסתיר סודות.<span>בובי מוצא את כולם 👀</span></h3>
-    <ul class="pmx-secrets demo"><li>👀 <span>מישהו בקבוצה מזכיר את השם של <span class="pmx-blur">אחד מכם</span> יותר מכל אחד אחר</span></li><li>🌙 <span>שניים דיברו לבד באמצע הלילה: <span class="pmx-blur">מי ומי</span></span></li><li>🗑️ <span>מישהו מחק 9 הודעות. מה הוא הסתיר?</span></li></ul>
-    <div class="pmx-try"><div class="pmx-try-h"><small>תיק לדוגמה, נסו בעצמכם</small><b>📁 התיק הסודי של נועה</b></div>
-      <button class="pmx-rd" id="pmx-rd" type="button"><span class="pmx-rd-tx">👁️ <b>דניאל</b> כתב את השם שלך <b>214</b> פעמים. מישהו פה חושב עליך הרבה 😳</span><span class="pmx-rd-bar">מסווג <small>הקישו כדי לחשוף</small></span></button>
-      <div class="pmx-rd-l">🔒 מי מתעלם ממך</div><div class="pmx-rd-l">🔒 ההודעה הכי מביכה שלך</div><div class="pmx-rd-l">🔒 פסק הדין של בובי</div>
-      <p class="pmx-try-f" hidden>בתיק שלכם זה יהיה עם השמות האמיתיים מהקבוצה 👀</p></div>
+    <span class="pmx-stamp" aria-hidden="true">CLASSIFIED</span>
+    <span class="pmx-badge">⭐ Premium add-on · optional</span>
+    <p class="pmx-freeline">The game itself is 100% free. This is a bonus if you want more 👇</p>
+    <h3 class="pmx-t">Your chat is hiding secrets.<span>Bubbi finds them all 👀</span></h3>
+    <ul class="pmx-secrets demo"><li>👀 <span>Someone in the group mentions <span class="pmx-blur">one of you</span> more than anyone else</span></li><li>🌙 <span>Two people talked alone in the middle of the night: <span class="pmx-blur">who and who</span></span></li><li>🗑️ <span>Someone deleted 9 messages. What were they hiding?</span></li></ul>
+    <div class="pmx-try"><div class="pmx-try-h"><small>Sample file, try it yourself</small><b>📁 Noa's Secret File</b></div>
+      <button class="pmx-rd" id="pmx-rd" type="button"><span class="pmx-rd-tx">👁️ <b>Daniel</b> wrote your name <b>214</b> times. Someone here thinks about you a lot 😳</span><span class="pmx-rd-bar">CLASSIFIED <small>tap to reveal</small></span></button>
+      <div class="pmx-rd-l">🔒 Who ignores you</div><div class="pmx-rd-l">🔒 Your most embarrassing message</div><div class="pmx-rd-l">🔒 Bubbi's verdict</div>
+      <p class="pmx-try-f" hidden>In your file it'll use the real names from your group 👀</p></div>
     <div class="pmx-grid">
-      <div class="pmx-tile"><div class="pmx-phone"><div class="pmx-f f1"><small>מלך הסטיקרים</small><b>???</b><em>142 סטיקרים</em></div><div class="pmx-f f2"><small>ההודעה של 3 בלילה</small><span class="pmx-bub">אחי מישהו ער?</span><span class="pmx-bub me">מה קרה</span></div><div class="pmx-f f3"><small>מי נעלם</small><b>87</b><em>ימים בלי מילה</em></div></div><b>🎁 הסיכום של השנה</b><span>21 שקופיות עם מוזיקה, כמו של ספוטיפיי</span></div>
-      <div class="pmx-tile"><div class="pmx-video"><div class="pmx-vframe"><span class="pmx-vblur"></span><span class="pmx-vplay">▶︎</span><i class="pmx-vbar"></i></div><div class="pmx-vq">מי שלח את הסרטון?</div></div><b>🎬 סבב המדיה</b><span>סרטונים, תמונות, הקלטות וסטיקרים אמיתיים</span></div>
-      <div class="pmx-tile"><div class="pmx-dossier"><small>תיק מס׳ 4821</small><b>התיק הסודי של</b><i class="r1"></i><i class="r2"></i><i class="r3"></i><span class="pmx-ds">סודי ביותר</span></div><b>📁 תיק סודי לכל אחד</b><span>מי מזכיר אותך, מי מתעלם ממך</span></div>
-      <div class="pmx-tile"><div class="pmx-cert"><small>תעודה רשמית</small><b>ערפד מוסמך</b><em>🧛 רמת סכנה: 🔥🔥🔥</em></div><b>🎓 תעודה לכל שחקן</b><span>תואר מצחיק, מוכן לסטורי</span></div>
+      <div class="pmx-tile"><div class="pmx-phone"><div class="pmx-f f1"><small>Sticker king</small><b>???</b><em>142 stickers</em></div><div class="pmx-f f2"><small>The 3 AM message</small><span class="pmx-bub">bro is anyone up?</span><span class="pmx-bub me">what happened</span></div><div class="pmx-f f3"><small>Who vanished</small><b>87</b><em>days without a word</em></div></div><b>🎁 Year in Review</b><span>21 slides with music, like Spotify Wrapped</span></div>
+      <div class="pmx-tile"><div class="pmx-video"><div class="pmx-vframe"><span class="pmx-vblur"></span><span class="pmx-vplay">▶︎</span><i class="pmx-vbar"></i></div><div class="pmx-vq">Who sent this video?</div></div><b>🎬 Media Round</b><span>Real videos, photos, voice notes and stickers</span></div>
+      <div class="pmx-tile"><div class="pmx-dossier"><small>File No. 4821</small><b>Secret file of</b><i class="r1"></i><i class="r2"></i><i class="r3"></i><span class="pmx-ds">TOP SECRET</span></div><b>📁 A secret file for everyone</b><span>Who mentions you, who ignores you</span></div>
+      <div class="pmx-tile"><div class="pmx-cert"><small>Official Certificate</small><b>Certified Vampire</b><em>🧛 Danger level: 🔥🔥🔥</em></div><b>🎓 A certificate for every player</b><span>Funny title, story-ready</span></div>
     </div>
-    <div class="pmx-how"><b>איך מקבלים?</b>
-      <ol><li><span>1</span>מייצאים את הקבוצה מוואטסאפ <b>כולל מדיה</b></li><li><span>2</span>מעלים לכאן ורואים 3 שקופיות בחינם</li><li><span>3</span>פותחים הכל ב־${PRICE} ₪, פעם אחת לכל הקבוצה</li></ol>
-      <p class="pmx-note">🎬 בלי "כולל מדיה" אין סרטונים, תמונות והקלטות. כל השאר עובד גם בלי.</p></div>
+    <div class="pmx-how"><b>How do you get it?</b>
+      <ol><li><span>1</span>Export the group from WhatsApp <b>with media</b></li><li><span>2</span>Upload it here and see 3 slides for free</li><li><span>3</span>Unlock everything for $${PRICE}, once for the whole group</li></ol>
+      <p class="pmx-note">🎬 Without "with media" there are no videos, photos or voice notes. Everything else works without it.</p></div>
     ${launchHtml()}
-    <button class="pmx-cta" id="pmx-go">מעלים צ'אט ומגלים ✨</button>
-    <button class="pmx-free" id="pmx-pass" type="button">מה ההבדל בין חינם לפרימיום? ←</button>
+    <button class="pmx-cta" id="pmx-go">Upload a chat and find out ✨</button>
+    <button class="pmx-free" id="pmx-pass" type="button">What's the difference between free and Premium? →</button>
     ${trustHtml()}
   </section>`;
 }
@@ -1736,16 +1736,16 @@ export function scan() {
   const seen = store.get("pm_scanned", []) as string[]; if (seen.includes(P.key)) return;
   seen.push(P.key); store.set("pm_scanned", seen.slice(-40));
   const D = P.wrapped, nm = plainName, F: { e: string; t: string; v: string; free?: boolean }[] = [];
-  if (D.people[0]) F.push({ e: "👑", t: "החפרן של הקבוצה", v: `${nm(D.people[0][0])} · ${fmt(D.people[0][1])} הודעות`, free: true });
-  if (D.day && D.day.n) F.push({ e: "📅", t: "היום הכי מטורף בקבוצה", v: `${D.day.d}.${D.day.m} · ${fmt(D.day.n)} הודעות ביום אחד`, free: true });
-  if (D.crush) F.push({ e: "😍", t: "מי מאוהב במי", v: `${nm(D.crush.a)} ← ${nm(D.crush.b)}` });
-  if (D.ignore) F.push({ e: "🙄", t: "מי מתעלם ממי", v: `${nm(D.ignore.a)} מתעלם מ${nm(D.ignore.b)}` });
-  if (D.mention) F.push({ e: "👀", t: "מי מדבר על מי מאחורי הגב", v: `${nm(D.mention.from)} על ${nm(D.mention.to)}` });
-  if (D.deleted) F.push({ e: "🗑️", t: `מי מחק ${fmt(D.deleted[1])} הודעות`, v: nm(D.deleted[0]) });
-  if (D.duo) F.push({ e: "🌙", t: "השיחה הסודית של הלילה", v: `${nm(D.duo.a[0])} ו${nm(D.duo.a[1])}` });
-  if (D.missing) F.push({ e: "🕵️", t: `מי נעלם ל־${fmt(D.missing.days)} ימים`, v: nm(D.missing.who) });
-  if (D.ghost) F.push({ e: "👻", t: "השאלה שאף אחד לא ענה עליה", v: D.ghost.t.slice(0, 30) });
-  try { const dg = diagnosisOf(D); F.push({ e: "🩺", t: "האבחנה של בובי על הקבוצה", v: dg.t }); } catch {}
+  if (D.people[0]) F.push({ e: "👑", t: "The group's chatterbox", v: `${nm(D.people[0][0])} · ${fmt(D.people[0][1])} messages`, free: true });
+  if (D.day && D.day.n) F.push({ e: "📅", t: "The wildest day in the group", v: `${D.day.d}.${D.day.m} · ${fmt(D.day.n)} messages in one day`, free: true });
+  if (D.crush) F.push({ e: "😍", t: "Who has a crush on who", v: `${nm(D.crush.a)} → ${nm(D.crush.b)}` });
+  if (D.ignore) F.push({ e: "🙄", t: "Who ignores who", v: `${nm(D.ignore.a)} ignores ${nm(D.ignore.b)}` });
+  if (D.mention) F.push({ e: "👀", t: "Who talks about who behind their back", v: `${nm(D.mention.from)} about ${nm(D.mention.to)}` });
+  if (D.deleted) F.push({ e: "🗑️", t: `Who deleted ${fmt(D.deleted[1])} messages`, v: nm(D.deleted[0]) });
+  if (D.duo) F.push({ e: "🌙", t: "The secret late-night convo", v: `${nm(D.duo.a[0])} & ${nm(D.duo.a[1])}` });
+  if (D.missing) F.push({ e: "🕵️", t: `Who vanished for ${fmt(D.missing.days)} days`, v: nm(D.missing.who) });
+  if (D.ghost) F.push({ e: "👻", t: "The question nobody answered", v: D.ghost.t.slice(0, 30) });
+  try { const dg = diagnosisOf(D); F.push({ e: "🩺", t: "Bubbi's diagnosis of the group", v: dg.t }); } catch {}
   const free = F.filter((f) => f.free), lk = F.filter((f) => !f.free).slice(0, 6);
   const findings = [...free.slice(0, 1), ...lk.slice(0, 2), ...free.slice(1), ...lk.slice(2)];
   const total = Math.max(findings.length + 3, secretRows().length + (P.items.length ? 1 : 0) + 6); // the same number the setup strip shows
@@ -1766,20 +1766,20 @@ export function pass(from = "") {
 }
 /** a small strip at the very top of the home page that jumps to the showcase */
 export function topBarHtml() {
-  if (SALE()) return `<button class="pmx-top bf" id="pmx-top"><span class="bf-tag">🖤 בלאק פריידיי</span><span class="bf-txt">פרימיום ב־<b>${PRICE} ₪</b> <s>${PRICE_WAS}</s></span><span class="bf-left">⏳ ${saleLeft()}</span></button>`;
-  return `<button class="pmx-top" id="pmx-top"><span class="pmx-top-b">⭐ חדש</span> בונוס פרימיום · המשחק חינם <span aria-hidden="true">←</span></button>`; }
+  if (SALE()) return `<button class="pmx-top bf" id="pmx-top"><span class="bf-tag">🖤 Black Friday</span><span class="bf-txt">Premium for <b>$${PRICE}</b> <s>${PRICE_WAS}</s></span><span class="bf-left">⏳ ${saleLeft()}</span></button>`;
+  return `<button class="pmx-top" id="pmx-top"><span class="pmx-top-b">⭐ New</span> Premium bonus · game is free <span aria-hidden="true">→</span></button>`; }
 /** the home page's one premium card: short, calm, opens the premium pass */
 export function homeCardHtml() {
   return `<button class="pmx-hcard pmx-gold" id="pmx-card" type="button">
     <span class="pmx-hc-ic" aria-hidden="true"><i>🎁</i><i>🎬</i><i>📁</i></span>
-    <span class="pmx-hc-t"><small>⭐ בונוס לקבוצה, לא חובה</small><b>סיכום השנה, סבב מדיה ותיקים סודיים</b>${SALE() ? `<span class="bf-line">🖤 בלאק פריידיי: <b>${PRICE} ₪</b> במקום <s>${PRICE_WAS} ₪</s> · עד יום שני</span>` : `<span>${PRICE} ₪ פעם אחת לכל הקבוצה. המשחק עצמו חינם.</span>`}</span>
+    <span class="pmx-hc-t"><small>⭐ Group bonus, optional</small><b>Year in Review, Media Round and secret files</b>${SALE() ? `<span class="bf-line">🖤 Black Friday: <b>$${PRICE}</b> instead of <s>$${PRICE_WAS}</s> · until Monday</span>` : `<span>$${PRICE} once for the whole group. The game itself is free.</span>`}</span>
     <span class="pmx-hc-go" aria-hidden="true">←</span></button>`;
 }
 /** the setup screen's slim strip: the game is free, and here is the bonus. Opens the premium pass */
 export function stripHtml() {
   if (P.on || !P.key) return "";
   const n = secretRows().length + (P.items.length ? 1 : 0) + 6;
-  return `<button class="pmx-strip pmx-gold" id="pmx-strip" type="button"><span class="pmx-st-l"><small>✓ המשחק חינמי. ויש גם בונוס:${SALE() ? ` <span class="bf-pill">🖤 ${PRICE} במקום ${PRICE_WAS}</span>` : ""}</small><b>בובי מצא <em>${fmt(n)}</em> סודות בצ'אט שלכם 👀</b></span><span class="pmx-st-go">להציץ <i>←</i></span></button>`;
+  return `<button class="pmx-strip pmx-gold" id="pmx-strip" type="button"><span class="pmx-st-l"><small>✓ The game is free. There's also a bonus:${SALE() ? ` <span class="bf-pill">🖤 $${PRICE} instead of $${PRICE_WAS}</span>` : ""}</small><b>Bubbi found <em>${fmt(n)}</em> secrets in your chat 👀</b></span><span class="pmx-st-go">Peek <i>→</i></span></button>`;
 }
 // "only 1.35 ₪ each": the price split by the people in the group, with a jab
 function perHead() {
@@ -1792,49 +1792,49 @@ function perHead() {
   const jab = pick([`${thing} each 🍬`, `${thing}. Worth every cent 😏`, `${thing}, for a whole year of secrets 👀`]);
   return { people, e, thing, jab };
 }
-export const perHeadHtml = (cls = "pmx-each") => { const h = perHead(); return h ? `<div class="${cls}"><b>רק ${h.e} ₪ לכל אחד</b><span>${h.people} אנשים בקבוצה. ${esc(h.jab)}</span><small>אחד משלם, וכל השאר מחזירים לו בביט 😉</small></div>` : ""; };
+export const perHeadHtml = (cls = "pmx-each") => { const h = perHead(); return h ? `<div class="${cls}"><b>Just $${h.e} each</b><span>${h.people} people in the group. ${esc(h.jab)}</span><small>One person pays, everyone else pays them back on PayPal 😉</small></div>` : ""; };
 /** the launch price, with the real end date and the real price after it */
 export function launchHtml(cls = "pmx-launch") {
-  if (SALE()) return `<div class="${cls} bf"><span>🖤 בלאק פריידיי: ${PRICE} ₪ במקום ${PRICE_WAS} ₪</span><span>נגמר בעוד ${saleLeft()}</span></div>`;
+  if (SALE()) return `<div class="${cls} bf"><span>🖤 Black Friday: $${PRICE} instead of $${PRICE_WAS}</span><span>Ends in ${saleLeft()}</span></div>`;
   if (!LAUNCH()) return "";
   const left = Math.max(1, Math.ceil((LAUNCH_END - Date.now()) / DAY));
-  return `<div class="${cls}"><span>🚀 מחיר השקה עד 31.12</span><span>אחר כך ${PRICE_AFTER} ₪${left <= 20 ? `, נשארו ${left} ימים` : ""}</span></div>`;
+  return `<div class="${cls}"><span>🚀 Launch price until Dec 31</span><span>Then $${PRICE_AFTER}${left <= 20 ? `, ${left} days left` : ""}</span></div>`;
 }
 /** three short reasons to trust it, right next to the price */
-export const trustHtml = (cls = "pmx-trust") => `<ul class="${cls}"><li><b>✓</b> אחד משלם, וכל הקבוצה מקבלת הכל. לתמיד.</li><li><b>✓</b> הצ'אט לא יוצא מהטלפון. אף אחד לא רואה אותו, גם לא אני.</li><li><b>✓</b> לא נפתח תוך 48 שעות? הכסף חוזר.</li></ul>`;
+export const trustHtml = (cls = "pmx-trust") => `<ul class="${cls}"><li><b>✓</b> One person pays, the whole group gets everything. Forever.</li><li><b>✓</b> Your chat never leaves your phone. Nobody sees it, not even me.</li><li><b>✓</b> Doesn't unlock within 48 hours? Money back.</li></ul>`;
 const blur = (t: string) => `<span class="pmx-blur">${esc(t)}</span>`;
 export function teaserHtml() {
   const mc = P.items.length, k = mediaByKind();
   if (P.key && P.seenKey !== P.key) { P.seenKey = P.key; bump(P.on ? "pm_seen_on" : "pm_seen"); if (mc) bump("pm_seen_media"); }
-  if (P.on) return `<section class="pmx-hero on"><div class="pmx-ring"></div><span class="pmx-badge">⭐ הפרימיום פתוח לקבוצה הזאת</span>
-    <h3 class="pmx-t">הכל פתוח. תהנו 🎉</h3>
-    <button class="pmx-cta" id="pm-wrap">🎁 לראות את הסיכום של ${wrappedYear()}</button>
-    ${mc ? `<button class="pmx-free" id="pm-rev">🎙️ לעבור על המדיה של סבב המדיה (${fmt(mc)})</button>` : `<div class="pmx-nomedia"><b>⚠️ בצ'אט הזה אין מדיה</b><p>בשביל סבב המדיה מייצאים מוואטסאפ <b>"כולל מדיה"</b> ומעלים שוב. הפרימיום יזהה את הקבוצה ויישאר פתוח.</p></div>`}
-    <button class="pmx-free" id="pm-files">📁 התיקים הסודיים של כל אחד</button>
-    <p class="pmx-sub">🎓 התעודות מחכות בסוף המשחק. בזמן משחק, כל שחקן מקבל את התיק שלו לטלפון.</p></section>`;
+  if (P.on) return `<section class="pmx-hero on"><div class="pmx-ring"></div><span class="pmx-badge">⭐ Premium is unlocked for this group</span>
+    <h3 class="pmx-t">Everything's unlocked. Enjoy 🎉</h3>
+    <button class="pmx-cta" id="pm-wrap">🎁 See the ${wrappedYear()} Year in Review</button>
+    ${mc ? `<button class="pmx-free" id="pm-rev">🎙️ Go through the Media Round media (${fmt(mc)})</button>` : `<div class="pmx-nomedia"><b>⚠️ This chat has no media</b><p>For the Media Round, export from WhatsApp <b>"with media"</b> and upload again. Premium will recognize the group and stay unlocked.</p></div>`}
+    <button class="pmx-free" id="pm-files">📁 Everyone's secret files</button>
+    <p class="pmx-sub">🎓 Certificates are waiting at the end of the game. During the game, each player gets their file on their phone.</p></section>`;
   const rows = secretRows();
   // one real secret can be opened for free: the taste that makes you want the rest
   // the free one is a mild secret (who talks about whom), never the juiciest ones
   const fi = Math.max(0, rows.findIndex((r) => r.startsWith("<li>👀")));
-  if (rows.length) rows[fi] = rows[fi].replace("<li>", `<li class="pmx-free1" role="button" tabindex="0">`).replace(/<\/li>$/, `<em class="pmx-tap">👆 הקישו, את זה בובי חושף בחינם</em></li>`);
+  if (rows.length) rows[fi] = rows[fi].replace("<li>", `<li class="pmx-free1" role="button" tabindex="0">`).replace(/<\/li>$/, `<em class="pmx-tap">👆 Tap, Bubbi reveals this one for free</em></li>`);
   return teaserRest(rows, mc, k);
 }
 /** the group's real secrets, each with the name or text blurred */
 function secretRows() {
   const D = hasWrapped() ? P.wrapped : null, rows: string[] = [];
   if (D) {
-    if (D.crush) rows.push(`<li>😍 <span>מישהו פה מאוהב במישהו: ${Math.round(D.crush.share * 100)}% מהתשובות שלו הולכות לאותו אחד. ${blur(plainName(D.crush.a) + " ← " + plainName(D.crush.b))}</span></li>`);
-    if (D.ignore) rows.push(`<li>🙄 <span>מישהו מתעלם ממישהו: ענה לו רק ${fmt(D.ignore.n)} פעמים כל השנה, ולשאר ${fmt(D.ignore.others)}. ${blur(plainName(D.ignore.a) + " ← " + plainName(D.ignore.b))}</span></li>`);
-    if (D.mention) rows.push(`<li>👀 <span>מישהו בקבוצה מזכיר את השם של ${blur(plainName(D.mention.to))} יותר מכל אחד אחר. ${fmt(D.mention.n)} פעמים.</span></li>`);
-    if (D.duo) rows.push(`<li>🌙 <span>שניים דיברו לבד ${fmt(D.duo.n)} הודעות באמצע הלילה: ${blur(plainName(D.duo.a[0]) + " ו" + plainName(D.duo.a[1]))}</span></li>`);
-    if (D.ghost) rows.push(`<li>🦗 <span>מישהו שאל שאלה ואף אחד לא ענה ${fmt(Math.round(D.ghost.g / 3600e3))} שעות: ${blur(D.ghost.t.slice(0, 26))}</span></li>`);
-    if (D.deleted) rows.push(`<li>🗑️ <span>מישהו מחק ${fmt(D.deleted[1])} הודעות. מה הוא הסתיר? ${blur(plainName(D.deleted[0]))}</span></li>`);
-    if (D.pair && D.pair.n >= 10) rows.push(`<li>💍 <span>הזוג של הקבוצה: ${blur(plainName(D.pair.a[0]) + " ו" + plainName(D.pair.a[1]))}</span></li>`);
-    if (D.missing) rows.push(`<li>🕵️ <span>מישהו נעלם ל־${fmt(D.missing.days)} ימים: ${blur(plainName(D.missing.who))}</span></li>`);
-    if (D.night) rows.push(`<li>🌚 <span>ההודעה של ${new Date(D.night.ts).toTimeString().slice(0, 5)} בלילה: ${blur(D.night.msgs[0].t.slice(0, 30))}</span></li>`);
-    if (D.fan) rows.push(`<li>😂 <span>מישהו צחק מההודעות של מישהו אחר ${fmt(D.fan.n)} פעמים: ${blur(plainName(D.fan.a))}</span></li>`);
-    if (D.monologue) rows.push(`<li>🎤 <span>מישהו שלח ${fmt(D.monologue.n)} הודעות ברצף ואף אחד לא ענה: ${blur(plainName(D.monologue.who))}</span></li>`);
-    if (D.stick && D.stick[1] >= 5) rows.push(`<li>👑 <span>מלך הסטיקרים: ${blur(plainName(D.stick[0]))}, עם ${fmt(D.stick[1])} סטיקרים</span></li>`);
+    if (D.crush) rows.push(`<li>😍 <span>Someone here has a crush on someone: ${Math.round(D.crush.share * 100)}% of their answers go to the same person. ${blur(plainName(D.crush.a) + " → " + plainName(D.crush.b))}</span></li>`);
+    if (D.ignore) rows.push(`<li>🙄 <span>Someone ignores someone: replied to them only ${fmt(D.ignore.n)} times all year, and to everyone else ${fmt(D.ignore.others)}. ${blur(plainName(D.ignore.a) + " → " + plainName(D.ignore.b))}</span></li>`);
+    if (D.mention) rows.push(`<li>👀 <span>Someone in the group mentions ${blur(plainName(D.mention.to))} more than anyone else. ${fmt(D.mention.n)} times.</span></li>`);
+    if (D.duo) rows.push(`<li>🌙 <span>Two people talked alone for ${fmt(D.duo.n)} messages in the middle of the night: ${blur(plainName(D.duo.a[0]) + " & " + plainName(D.duo.a[1]))}</span></li>`);
+    if (D.ghost) rows.push(`<li>🦗 <span>Someone asked a question and nobody answered for ${fmt(Math.round(D.ghost.g / 3600e3))} hours: ${blur(D.ghost.t.slice(0, 26))}</span></li>`);
+    if (D.deleted) rows.push(`<li>🗑️ <span>Someone deleted ${fmt(D.deleted[1])} messages. What were they hiding? ${blur(plainName(D.deleted[0]))}</span></li>`);
+    if (D.pair && D.pair.n >= 10) rows.push(`<li>💍 <span>The group's couple: ${blur(plainName(D.pair.a[0]) + " & " + plainName(D.pair.a[1]))}</span></li>`);
+    if (D.missing) rows.push(`<li>🕵️ <span>Someone vanished for ${fmt(D.missing.days)} days: ${blur(plainName(D.missing.who))}</span></li>`);
+    if (D.night) rows.push(`<li>🌚 <span>The ${new Date(D.night.ts).toTimeString().slice(0, 5)} AM message: ${blur(D.night.msgs[0].t.slice(0, 30))}</span></li>`);
+    if (D.fan) rows.push(`<li>😂 <span>Someone laughed at someone else's messages ${fmt(D.fan.n)} times: ${blur(plainName(D.fan.a))}</span></li>`);
+    if (D.monologue) rows.push(`<li>🎤 <span>Someone sent ${fmt(D.monologue.n)} messages in a row and nobody answered: ${blur(plainName(D.monologue.who))}</span></li>`);
+    if (D.stick && D.stick[1] >= 5) rows.push(`<li>👑 <span>Sticker king: ${blur(plainName(D.stick[0]))}, with ${fmt(D.stick[1])} stickers</span></li>`);
   }
   return rows;
 }
@@ -1842,26 +1842,26 @@ function teaserRest(rows: string[], mc: number, k: any) {
   const vids = P.items.filter((it: Item) => (it.kind === "video" || it.kind === "gif") && it.size < 4e6).sort(() => Math.random() - .5).slice(0, 2);
   const pics = P.items.filter((it: Item) => it.kind === "image" || it.kind === "sticker").slice(-40).sort(() => Math.random() - .5).slice(0, 5 - vids.length);
   const media = mc ? `<div class="pmx-media"><div class="pmx-thumbs">${[...vids.map((it: Item) => `<span class="pmx-th vid" data-v="${esc(it.id)}"><span>▶︎</span></span>`), ...pics.map((it: Item) => `<span class="pmx-th" data-f="${esc(it.id)}"></span>`)].sort(() => Math.random() - .5).join("")}<span class="pmx-th lock">🔒</span></div>
-    <p>🎙️ <b>${[k.audio && `${fmt(k.audio)} הקלטות`, k.image && `${fmt(k.image)} תמונות`, k.sticker && `${fmt(k.sticker)} סטיקרים`, (k.video || k.gif) && `${fmt((k.video || 0) + (k.gif || 0))} סרטונים`].filter(Boolean).join(", ")}</b> מהקבוצה מחכים לסבב המדיה</p></div>`
-    : `<div class="pmx-nomedia"><b>⚠️ בצ'אט הזה אין מדיה</b><p>כדי לקבל גם את סבב המדיה, עם הסרטונים, התמונות, ההקלטות והסטיקרים של הקבוצה, מייצאים את הצ'אט מוואטסאפ שוב, ובוחרים <b>"כולל מדיה"</b> במקום "ללא מדיה". אחר כך מעלים את הקובץ החדש.</p><p class="sm">הסיכום, התיקים והתעודות עובדים גם בלי מדיה.</p></div>`;
-  const titles = ["ערפד מוסמך 🧛", "חופר בדרגת דוקטורט 🗣️", "נעלם במשולש ברמודה 🕵️", "פודקאסטר בלי מאזינים 🎙️", "גוגל של העניים ❓"];
+    <p>🎙️ <b>${[k.audio && `${fmt(k.audio)} voice notes`, k.image && `${fmt(k.image)} photos`, k.sticker && `${fmt(k.sticker)} stickers`, (k.video || k.gif) && `${fmt((k.video || 0) + (k.gif || 0))} videos`].filter(Boolean).join(", ")}</b> from the group are waiting for the Media Round</p></div>`
+    : `<div class="pmx-nomedia"><b>⚠️ No media in this chat</b><p>To get the media round too, with the group's videos, photos, voice notes and stickers, export the chat from WhatsApp again and pick <b>"Include Media"</b> instead of "Without Media". Then upload the new file.</p><p class="sm">The recap, the files and the certificates work without media too.</p></div>`;
+  const titles = ["Certified Vampire 🧛", "PhD-Level Yapper 🗣️", "Vanished in the Bermuda Triangle 🕵️", "Podcaster With Zero Listeners 🎙️", "Poor Man's Google ❓"];
   const secrets = rows.length + (mc ? 1 : 0) + 6;
   return `<section class="pmx-hero"><div class="pmx-ring"></div><div class="pmx-spark" aria-hidden="true"><i>✨</i><i>⭐</i><i>✨</i><i>💫</i><i>✨</i></div>
-    <span class="pmx-stamp" aria-hidden="true">מסווג</span>
-    <span class="pmx-badge">⭐ פרימיום</span>
-    <h3 class="pmx-t">בובי מצא <span class="pmx-n" data-to="${secrets}">0</span> סודות<span>בצ'אט שלכם 👀</span></h3>
+    <span class="pmx-stamp" aria-hidden="true">CLASSIFIED</span>
+    <span class="pmx-badge">⭐ Premium</span>
+    <h3 class="pmx-t">Bubbi found <span class="pmx-n" data-to="${secrets}">0</span> secrets<span>in your chat 👀</span></h3>
     ${rows.length ? `<ul class="pmx-secrets">${rows.slice(0, 5).join("")}</ul>` : ""}
     ${media}
-    <p class="pmx-certline">📁 ולכל אחד מחכה <b>תיק סודי</b>: מי מזכיר אותו, מי מתעלם ממנו וההודעה הכי מביכה שלו. <button class="pmx-link" id="pm-files" style="display:inline">להציץ בכריכה</button></p>
-    <p class="pmx-certline">🎓 וכל שחקן מקבל תעודה. למשל: <b>"${pick(titles)}"</b></p>
-    <p class="pmx-certline">🔮 ובסוף: <b>התחזיות של בובי ל־${wrappedYear() + 1}</b>. מי יתחתן ראשון ומי ייעלם מהקבוצה.</p>
+    <p class="pmx-certline">📁 And everyone has a <b>secret file</b> waiting: who mentions them, who ignores them, and their most embarrassing message. <button class="pmx-link" id="pm-files" style="display:inline">Peek at the cover</button></p>
+    <p class="pmx-certline">🎓 And every player gets a certificate. Like: <b>"${pick(titles)}"</b></p>
+    <p class="pmx-certline">🔮 And finally: <b>Bubbi's predictions for ${wrappedYear() + 1}</b>. Who gets married first and who vanishes from the group.</p>
     ${perHeadHtml()}
     ${launchHtml()}
-    <button class="pmx-cta" id="pm-buy">לגלות הכל ב־${PRICE} ₪ ✨</button>
+    <button class="pmx-cta" id="pm-buy">Unlock it all for $${PRICE} ✨</button>
     ${trustHtml()}
-    <button class="pmx-free" id="pm-wrap">או לראות קודם 3 שקופיות בחינם ←</button>
-    <button class="pmx-link" id="pm-pass" type="button">מה בדיוק מקבלים? כל ההבדלים בין חינם לפרימיום</button>
-    ${mc ? `<button class="pmx-link" id="pm-rev">לעבור על המדיה ולהוריד מה שלא מתאים</button>` : ""}
+    <button class="pmx-free" id="pm-wrap">Or try 3 free slides first →</button>
+    <button class="pmx-link" id="pm-pass" type="button">What do you get, exactly? Free vs Premium</button>
+    ${mc ? `<button class="pmx-link" id="pm-rev">Go through the media and remove anything that doesn't fit</button>` : ""}
   </section>`;
 }
 /** after the teaser is on screen: blurred thumbnails of the group's own photos and stickers */
@@ -1878,44 +1878,44 @@ export function lobbyHtml() {
   if (P.on || !P.key) return "";
   const rows = secretRows(); if (!rows.length) return "";
   if (P.lobbyKey !== P.key) { P.lobbyKey = P.key; bump("pm_lobby_seen"); }
-  return `<section class="pmx-lobby pmx-gold" id="pmx-lobby"><div class="pmx-lobby-h"><span class="pmx-lk">🔒</span><b>בובי מצא <em>${fmt(rows.length + 6)}</em> סודות בקבוצה הזאת</b></div>
+  return `<section class="pmx-lobby pmx-gold" id="pmx-lobby"><div class="pmx-lobby-h"><span class="pmx-lk">🔒</span><b>Bubbi found <em>${fmt(rows.length + 6)}</em> secrets in this group</b></div>
     <ul class="pmx-tick" id="pmx-tick">${rows.map((r, i) => r.replace("<li>", `<li class="${i ? "" : "on"}">`)).join("")}</ul>
-    <div class="pmx-lobby-f"><span>ולכל אחד מכם מחכה תיק סודי לטלפון 📁</span><button class="pmx-cta sm" id="pm-buy-lobby">לפתוח לכולם ב־${PRICE} ₪</button></div>
+    <div class="pmx-lobby-f"><span>And every one of you has a secret file waiting on your phone 📁</span><button class="pmx-cta sm" id="pm-buy-lobby">Unlock for everyone for $${PRICE}</button></div>
     ${groupPayHtml()}</section>`;
 }
 /** on every player's phone: their own secret file, locked, with a way to open it for everyone */
 export function phoneCardHtml(name = "") {
   const f = P.myFile; if (!f) return "";
-  if (!f.locked) return `<button class="pmx-pcard open pmx-gold" id="pm-pc-open" type="button"><span class="pmx-pc-fold">📁</span><span class="pmx-pc-t"><b>התיק הסודי שלך מוכן!</b><small>בובי עבר על כל ההודעות שלך. להציץ 👀</small></span></button>`;
+  if (!f.locked) return `<button class="pmx-pcard open pmx-gold" id="pm-pc-open" type="button"><span class="pmx-pc-fold">📁</span><span class="pmx-pc-t"><b>Your secret file is ready!</b><small>Bubbi went through all your messages. Take a peek 👀</small></span></button>`;
   if (P.cardKey !== (P.key || "x")) { P.cardKey = P.key || "x"; bump("pm_card_seen"); }
-  return `<section class="pmx-pcard pmx-gold" id="pm-pc"><div class="pmx-pc-top"><span class="pmx-pc-fold">📁</span><span class="pmx-pc-t"><small>סודי ביותר</small><b>התיק של ${esc(plainName(name || f.name || "שלך"))}</b></span><span class="pmx-pc-stamp">מסווג</span></div>
-    <p class="pmx-pc-l">בובי מצא עליך <b>${fmt(f.n || 5)}</b> דברים:</p>
-    <ul class="pmx-pc-list"><li>👁️ מי מזכיר אותך הכי הרבה <i></i></li><li>🙈 מי מתעלם ממך <i></i></li><li>😳 ההודעה הכי מביכה שלך <i></i></li><li>⚖️ פסק הדין של בובי <i></i></li></ul>
-    ${P.key ? `<button class="pmx-cta sm" id="pm-pc-buy" type="button">לפתוח לכולם ב־${PRICE} ₪ ✨</button><span class="pmx-pc-s">💳 יש לך ביט? אחד משלם, וכל התיקים של כל הקבוצה נפתחים. לתמיד.</span>` : `<span class="pmx-pc-s">נפתח כשמישהו בקבוצה פותח את הפרימיום 😉</span>`}</section>`;
+  return `<section class="pmx-pcard pmx-gold" id="pm-pc"><div class="pmx-pc-top"><span class="pmx-pc-fold">📁</span><span class="pmx-pc-t"><small>Top secret</small><b>${esc(plainName(name || f.name || "Your"))}'s file</b></span><span class="pmx-pc-stamp">CLASSIFIED</span></div>
+    <p class="pmx-pc-l">Bubbi found <b>${fmt(f.n || 5)}</b> things about you:</p>
+    <ul class="pmx-pc-list"><li>👁️ Who mentions you the most <i></i></li><li>🙈 Who ignores you <i></i></li><li>😳 Your most embarrassing message <i></i></li><li>⚖️ Bubbi's verdict <i></i></li></ul>
+    ${P.key ? `<button class="pmx-cta sm" id="pm-pc-buy" type="button">Unlock for everyone for $${PRICE} ✨</button><span class="pmx-pc-s">💳 Got PayPal? One person pays and every file in the whole group unlocks. Forever.</span>` : `<span class="pmx-pc-s">Unlocks when someone in the group gets Premium 😉</span>`}</section>`;
 }
 /** a slim reminder on the phone after each answer */
 export function phoneStripHtml() {
   const f = P.myFile; if (!f) return "";
-  return f.locked ? `<button class="pmx-pstrip" id="pm-ps" type="button">📁 בובי מצא עליך <b>${fmt(f.n || 5)}</b> דברים <span>🔒 להציץ</span></button>`
-    : `<button class="pmx-pstrip open" id="pm-ps" type="button">📁 התיק הסודי שלך פתוח <span>להציץ 👀</span></button>`;
+  return f.locked ? `<button class="pmx-pstrip" id="pm-ps" type="button">📁 Bubbi found <b>${fmt(f.n || 5)}</b> things about you <span>🔒 Peek</span></button>`
+    : `<button class="pmx-pstrip open" id="pm-ps" type="button">📁 Your secret file is open <span>Peek 👀</span></button>`;
 }
 /** end screen, before premium: the juiciest secret of the group, blurred, right after the scores */
 export function endTeaserHtml() {
   if (P.on || !hasWrapped()) return "";
-  const D = P.wrapped, row = D.crush ? `😍 ${blur(plainName(D.crush.a))} מת/ה על ${blur(plainName(D.crush.b))}: <b>${Math.round(D.crush.share * 100)}%</b> מהתשובות שלו/ה הולכות רק אליו/ה`
-    : D.ignore ? `🙄 ${blur(plainName(D.ignore.a))} ענה ל${blur(plainName(D.ignore.b))} רק <b>${fmt(D.ignore.n)}</b> פעמים כל השנה. ולשאר? ${fmt(D.ignore.others)}`
-    : D.mention ? `👀 ${blur(plainName(D.mention.from))} הזכיר/ה את השם של ${blur(plainName(D.mention.to))} <b>${fmt(D.mention.n)}</b> פעמים`
-    : D.duo ? `🌙 ${blur(plainName(D.duo.a[0]) + " ו" + plainName(D.duo.a[1]))} דיברו לבד <b>${fmt(D.duo.n)}</b> הודעות באמצע הלילה`
-    : D.deleted ? `🗑️ ${blur(plainName(D.deleted[0]))} מחק/ה <b>${fmt(D.deleted[1])}</b> הודעות. מה היה כתוב שם?` : "";
-  return `<section class="pmx-end pmx-gold"><b class="pmx-end-h">רגע, לפני שהולכים 👀</b>${row ? `<p class="pmx-end-r">${row}</p>` : ""}
-    <p class="pmx-end-r">📁 ולכל אחד מכם מחכה תיק סודי. מי מזכיר אותו, מי מתעלם ממנו וההודעה הכי מביכה שלו.</p>
-    ${launchHtml()}<button class="pmx-cta" id="pm-buy-end">לגלות הכל ב־${PRICE} ₪ ✨</button>
+  const D = P.wrapped, row = D.crush ? `😍 ${blur(plainName(D.crush.a))} is obsessed with ${blur(plainName(D.crush.b))}: <b>${Math.round(D.crush.share * 100)}%</b> of their replies go only to ${blur(plainName(D.crush.b))}`
+    : D.ignore ? `🙄 ${blur(plainName(D.ignore.a))} replied to ${blur(plainName(D.ignore.b))} only <b>${fmt(D.ignore.n)}</b> times all year. And everyone else? ${fmt(D.ignore.others)}`
+    : D.mention ? `👀 ${blur(plainName(D.mention.from))} said ${blur(plainName(D.mention.to))}'s name <b>${fmt(D.mention.n)}</b> times`
+    : D.duo ? `🌙 ${blur(plainName(D.duo.a[0]) + " and " + plainName(D.duo.a[1]))} chatted alone for <b>${fmt(D.duo.n)}</b> messages in the middle of the night`
+    : D.deleted ? `🗑️ ${blur(plainName(D.deleted[0]))} deleted <b>${fmt(D.deleted[1])}</b> messages. What did they say?` : "";
+  return `<section class="pmx-end pmx-gold"><b class="pmx-end-h">Wait, before you go 👀</b>${row ? `<p class="pmx-end-r">${row}</p>` : ""}
+    <p class="pmx-end-r">📁 And every one of you has a secret file waiting. Who mentions you, who ignores you, and your most embarrassing message.</p>
+    ${launchHtml()}<button class="pmx-cta" id="pm-buy-end">Unlock it all for $${PRICE} ✨</button>
     ${groupPayHtml()}</section>`;
 }
 /** the group pays, not the host: whoever in the room has Bit can open it for everyone, from any phone */
 function groupPayHtml() {
   const h = perHead();
-  return `<p class="pmx-gp"><b>💳 למי בחדר יש ביט?</b> אחד משלם, וכולם מקבלים הכל${h ? `. זה ${h.e} ₪ לאחד` : ""}. אפשר לשלם גם מהטלפון של כל שחקן.</p>`;
+  return `<p class="pmx-gp"><b>💳 Who in the room has PayPal?</b> One person pays, everyone gets everything${h ? `. That's $${h.e} each` : ""}. You can also pay from any player's phone.</p>`;
 }
 /** one small, friendly nudge in the middle of the game (once per chat) */
 export function midHtml(idx: number, total: number) {
@@ -1923,8 +1923,8 @@ export function midHtml(idx: number, total: number) {
   if (P.midCache && P.midCache[0] === P.key + ":" + idx) return P.midCache[1]; // the same reveal drawn again
   const seen = store.get("pm_mid", []) as string[]; if (seen.includes(P.key)) return "";
   seen.push(P.key); store.set("pm_mid", seen.slice(-30)); bump("pm_mid_seen");
-  const D = P.wrapped, line = D.ignore ? `מישהו פה ענה ל${blur(plainName(D.ignore.b))} רק <b>${fmt(D.ignore.n)}</b> פעמים כל השנה` : D.crush ? `מישהו פה מאוהב/ת ב${blur(plainName(D.crush.b))}` : D.mention ? `מישהו פה הזכיר את השם של ${blur(plainName(D.mention.to))} <b>${fmt(D.mention.n)}</b> פעמים השנה` : D.night ? `מישהו כתב פה משהו ב־${new Date(D.night.ts).toTimeString().slice(0, 5)} בלילה` : `בובי מצא סודות שלא נכנסו למשחק`;
-  const html = `<div class="pmx-mid"><span>🔒</span><p><b>חצי משחק עבר.</b> ${line}. מי? זה בפרימיום.</p><button id="pm-buy-mid">להציץ</button></div>`;
+  const D = P.wrapped, line = D.ignore ? `Someone here replied to ${blur(plainName(D.ignore.b))} only <b>${fmt(D.ignore.n)}</b> times all year` : D.crush ? `Someone here is in love with ${blur(plainName(D.crush.b))}` : D.mention ? `Someone here said ${blur(plainName(D.mention.to))}'s name <b>${fmt(D.mention.n)}</b> times this year` : D.night ? `Someone here wrote something at ${new Date(D.night.ts).toTimeString().slice(0, 5)} at night` : `Bubbi found secrets that didn't make it into the game`;
+  const html = `<div class="pmx-mid"><span>🔒</span><p><b>Halfway there.</b> ${line}. Who? That's in Premium.</p><button id="pm-buy-mid">Peek</button></div>`;
   P.midCache = [P.key + ":" + idx, html]; return html;
 }
 // ---------------------------------------------------------------- the personal file: a classified dossier for every player
@@ -1936,7 +1936,7 @@ function dossierFor(name: string) {
   const by = C(); all.forEach((m: Message) => inc(by, m.author));
   const people = top(by), rank = people.findIndex((p) => p[0] === name) + 1;
   const first = (n: string) => { const w = plainName(n).split(/\s+/)[0]; return w && w.length >= 2 ? w : ""; };
-  const rx = (w: string) => new RegExp(`(^|[^\u05d0-\u05ea])[והבלמש]?${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\u05d0-\u05ea])`, "g");
+  const rx = (w: string) => new RegExp(`(^|[^a-z])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:s|es)?(?![a-z])`, "gi");
   const me = first(name), meRx = me ? rx(me) : null;
   const mentionedBy = C(), mentions = C(), others = people.map((p) => p[0]).filter((n) => n !== name);
   const otherRx = new Map(others.map((n) => [n, first(n)] as [string, string]).filter(([, w]) => w).map(([n, w]) => [n, rx(w)] as [string, RegExp]));
@@ -1975,12 +1975,12 @@ const fileSecrets = (f: any) => ["mentionedBy", "fastest", "ignorer", "bestie", 
 
 /** host: pick a player and open their file (also from the end screen) */
 export function files(from = "setup") {
-  if (!P.msgs.length) { P.opts?.toast?.("צריך להעלות את הצ'אט בשביל התיקים"); return; }
+  if (!P.msgs.length) { P.opts?.toast?.("Upload your chat to open the files"); return; }
   try { P.opts?.net?.bump("files_open"); } catch {}
   const names = [...P.msgs.reduce((mp: Map<string, number>, m: Message) => mp.set(m.author, (mp.get(m.author) || 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, 16).map((x) => x[0]);
   const root = layer("pm-pick");
-  root.innerHTML = `<div class="pm-sheet"><div class="pm-head"><b>📁 של מי התיק?</b><button class="pm-x" aria-label="Close">✕</button></div>
-    <p class="pm-dim">${P.on ? "בוחרים שם, ובובי פותח את התיק הסודי. כדאי שבעל התיק יחזיק את הטלפון 😈" : "לכל אחד בקבוצה מחכה תיק סודי. בחינם רואים רק את הכריכה."}</p>
+  root.innerHTML = `<div class="pm-sheet"><div class="pm-head"><b>📁 Whose file?</b><button class="pm-x" aria-label="Close">✕</button></div>
+    <p class="pm-dim">${P.on ? "Pick a name and Bubbi opens the secret file. Best if the file's owner holds the phone 😈" : "Everyone in the group has a secret file waiting. For free you only see the cover."}</p>
     <div class="pmf-names">${names.map((n) => `<button data-n="${esc(n)}">🗂️ ${esc(plainName(n))}</button>`).join("")}</div></div>`;
   root.querySelector<HTMLButtonElement>(".pm-x")!.onclick = () => root.remove();
   root.querySelectorAll<HTMLButtonElement>("[data-n]").forEach((b) => (b.onclick = () => { const f = dossierFor(b.dataset.n!); root.remove(); if (f) openFile(P.on ? f : { locked: 1, name: f.name, no: f.no, n: fileSecrets(f), group: f.group }); }));
@@ -2006,7 +2006,7 @@ function gotFile(m: any) {
   document.querySelectorAll<HTMLElement>(".pm-ps-slot").forEach((el) => { el.innerHTML = phoneStripHtml(); });
   let fab = document.querySelector<HTMLButtonElement>(".pmf-fab");
   if (!fab) { fab = document.createElement("button"); fab.className = "pmf-fab"; document.body.append(fab); fab.onclick = () => openFile(P.myFile); }
-  fab.innerHTML = f.locked ? `📁 התיק הסודי שלך <span>🔒</span>` : `📁 התיק הסודי שלך <span>חדש!</span>`;
+  fab.innerHTML = f.locked ? `📁 Your secret file <span>🔒</span>` : `📁 Your secret file <span>New!</span>`;
   if (!was) bump(f.locked ? "file_fab_locked" : "file_fab");
   if (!was || (was.locked && !f.locked)) { fab.classList.remove("pop"); void fab.offsetWidth; fab.classList.add("pop"); try { navigator.vibrate && navigator.vibrate([30, 40, 30]); } catch {} }
 }
@@ -2020,26 +2020,26 @@ function openFile(f: any) {
   F = { host, sr, ac: null as any, muted: false };
   const name = esc(plainName(f.name)), sec: [string, string, string, string][] = []; // icon, title, body, quip
   if (!f.locked) {
-    if (f.mentionedBy) sec.push(["👁️", "מי מזכיר אותך הכי הרבה", `<b>${esc(plainName(f.mentionedBy[0]))}</b> כתב את השם שלך <b>${fmt(f.mentionedBy[1])}</b> פעמים.`, "מישהו פה חושב עליך הרבה 😳"]);
-    if (f.fastest) sec.push(["🏃", "מי רץ לענות לך", `<b>${esc(plainName(f.fastest[0]))}</b> עונה לך תוך <b>${fmt(Math.max(1, Math.round(f.fastest[1])))}</b> שניות.`, "זה כבר מתחיל להיות חשוד."]);
-    if (f.ignorer) sec.push(["🧊", "מי מתעלם ממך", `<b>${esc(plainName(f.ignorer[0]))}</b> ענה לך רק <b>${fmt(f.ignorer[1])}</b> פעמים כל השנה. לאחרים הוא עונה הרבה יותר.`, "אולי תשאל אותו למה 🙃"]);
-    if (f.bestie) sec.push(["🤝", "הבסטי שלך בצ'אט", `את/ה ו<b>${esc(plainName(f.bestie[0]))}</b> עניתם אחד לשני תוך שתי דקות <b>${fmt(f.bestie[1])}</b> פעמים.`, "תקנו כבר צמידי חברות."]);
-    if (f.mentions) sec.push(["🔭", "על מי את/ה מדבר/ת הכי הרבה", `<b>${esc(plainName(f.mentions[0]))}</b>. כתבת את השם שלו <b>${fmt(f.mentions[1])}</b> פעמים.`, "אנחנו רואים אותך 👀"]);
-    if (f.night) sec.push(["🌙", "ההודעה הכי מביכה שלך", `<span class="q">״${esc(f.night.t)}״</span><span class="tm">נשלח ב־${new Date(f.night.ts).toTimeString().slice(0, 5)} בלילה</span>`, "מה עבר לך בראש?"]);
-    sec.push(["📊", "המספרים שלך", `<span class="nums"><i><b>${fmt(f.msgs)}</b>הודעות</i><i><b>#${f.rank}</b>בחפרנות מתוך ${f.of}</i><i><b>${String(f.peak).padStart(2, "0")}:00</b>השעה שלך</i>${f.ghosts ? `<i><b>${fmt(f.ghosts)}</b>שאלות שאף אחד לא ענה</i>` : ""}${f.word ? `<i><b>${esc(f.word[0])}</b>המילה שלך</i>` : ""}${f.emoji ? `<i><b>${f.emoji[0]}</b>האימוג'י שלך</i>` : ""}${f.deleted ? `<i><b>${fmt(f.deleted)}</b>הודעות שמחקת</i>` : ""}</span>`, f.deleted ? "ולא, לא שכחנו את מה שמחקת." : "הנתונים לא משקרים."]);
-    sec.push(["⚖️", "פסק הדין של בובי", `<span class="vd">${f.verdict.e} ${esc(f.verdict.t)}</span><span class="vr">${esc(f.verdict.r)}</span>`, "אין ערעורים."]);
+    if (f.mentionedBy) sec.push(["👁️", "Who mentions you the most", `<b>${esc(plainName(f.mentionedBy[0]))}</b> wrote your name <b>${fmt(f.mentionedBy[1])}</b> times.`, "Someone here thinks about you a lot 😳"]);
+    if (f.fastest) sec.push(["🏃", "Who runs to reply to you", `<b>${esc(plainName(f.fastest[0]))}</b> replies to you within <b>${fmt(Math.max(1, Math.round(f.fastest[1])))}</b> seconds.`, "This is starting to get suspicious."]);
+    if (f.ignorer) sec.push(["🧊", "Who ignores you", `<b>${esc(plainName(f.ignorer[0]))}</b> replied to you only <b>${fmt(f.ignorer[1])}</b> times all year. They reply to others way more.`, "Maybe ask them why 🙃"]);
+    if (f.bestie) sec.push(["🤝", "Your chat bestie", `You and <b>${esc(plainName(f.bestie[0]))}</b> replied to each other within two minutes <b>${fmt(f.bestie[1])}</b> times.`, "Go get friendship bracelets already."]);
+    if (f.mentions) sec.push(["🔭", "Who you talk about the most", `<b>${esc(plainName(f.mentions[0]))}</b>. You wrote their name <b>${fmt(f.mentions[1])}</b> times.`, "We see you 👀"]);
+    if (f.night) sec.push(["🌙", "Your most embarrassing message", `<span class="q">“${esc(f.night.t)}”</span><span class="tm">Sent at ${new Date(f.night.ts).toTimeString().slice(0, 5)} at night</span>`, "What were you thinking?"]);
+    sec.push(["📊", "Your numbers", `<span class="nums"><i><b>${fmt(f.msgs)}</b>messages</i><i><b>#${f.rank}</b>yap rank out of ${f.of}</i><i><b>${String(f.peak).padStart(2, "0")}:00</b>your hour</i>${f.ghosts ? `<i><b>${fmt(f.ghosts)}</b>questions nobody answered</i>` : ""}${f.word ? `<i><b>${esc(f.word[0])}</b>your word</i>` : ""}${f.emoji ? `<i><b>${f.emoji[0]}</b>your emoji</i>` : ""}${f.deleted ? `<i><b>${fmt(f.deleted)}</b>messages you deleted</i>` : ""}</span>`, f.deleted ? "And no, we didn't forget what you deleted." : "The numbers don't lie."]);
+    sec.push(["⚖️", "Bubbi's verdict", `<span class="vd">${f.verdict.e} ${esc(f.verdict.t)}</span><span class="vr">${esc(f.verdict.r)}</span>`, "No appeals."]);
   }
   sr.innerHTML = `<style>${FCSS}</style><div class="ph"><div class="top"><button class="ib" id="mu" aria-label="Mute">🔊</button><button class="ib" id="x" aria-label="Close">✕</button></div>
     <div class="scroll" id="sc"><div class="folder">
-      <div class="tab">תיק מס׳ ${esc(f.no)}</div>
-      <div class="stamp s1">סודי ביותר</div>
-      <div class="cover"><small>${esc(f.group || "הקבוצה")} · ארכיון בובי</small><h1>התיק הסודי של</h1><h2>${name}</h2>
+      <div class="tab">File No. ${esc(f.no)}</div>
+      <div class="stamp s1">Top secret</div>
+      <div class="cover"><small>${esc(f.group || "The group")} · Bubbi's archive</small><h1>The secret file of</h1><h2>${name}</h2>
         <div class="bud">${budSvg(f.locked ? "think" : "shock", 96)}</div>
-        <p class="lead">${f.locked ? `בובי אסף <b>${fmt(f.n)}</b> סודות עליך מתוך הצ'אט.` : `בובי עבר על כל ההודעות שלך. כל. ההודעות.`}</p></div>
+        <p class="lead">${f.locked ? `Bubbi collected <b>${fmt(f.n)}</b> secrets about you from the chat.` : `Bubbi went through all your messages. Every. Single. One.`}</p></div>
       ${f.locked ? `<div class="locked">${Array.from({ length: Math.min(6, f.n) }, (_, i) => `<div class="card red"><span class="ic">🔒</span><div><div class="bar w${i % 3}"></div><div class="bar w${(i + 1) % 3}"></div></div></div>`).join("")}
-        <div class="lk"><b>🔒 התיק נעול</b><p>מי מזכיר אותך הכי הרבה, מי מתעלם ממך, ההודעה הכי מביכה שלך ופסק הדין של בובי. הכל פה, מתחת לפסים השחורים.</p><p class="sm">מספיק שאחד מכם פותח את הפרימיום (${PRICE} ₪ פעם אחת), וכל התיקים של כל הקבוצה נפתחים. גם שלך.</p>${P.key ? `<button class="cta" id="buy">לפתוח לכולם ב־${PRICE} ₪ ✨</button>` : `<p class="sm">תגידו למי שפתח את המשחק 😉</p>`}</div></div>`
-      : `${sec.map((x, i) => `<div class="card" data-i="${i}"><div class="hd"><span class="ic">${x[0]}</span><b>${x[1]}</b></div><div class="bd">${x[2]}<em>${x[3]}</em></div><div class="redact"><span>מסווג</span><small>הקישו כדי לחשוף</small></div></div>`).join("")}
-        <div class="end" hidden><div class="stamp s2">נחשף!</div><button class="cta" id="save">📲 שמירה לסטורי</button><button class="ghost" id="again">לראות תיק של מישהו אחר</button></div>`}
+        <div class="lk"><b>🔒 File locked</b><p>Who mentions you the most, who ignores you, your most embarrassing message and Bubbi's verdict. It's all here, under the black bars.</p><p class="sm">It only takes one of you getting Premium ($${PRICE}, one time) and every file in the whole group unlocks. Yours too.</p>${P.key ? `<button class="cta" id="buy">Unlock for everyone for $${PRICE} ✨</button>` : `<p class="sm">Tell whoever started the game 😉</p>`}</div></div>`
+      : `${sec.map((x, i) => `<div class="card" data-i="${i}"><div class="hd"><span class="ic">${x[0]}</span><b>${x[1]}</b></div><div class="bd">${x[2]}<em>${x[3]}</em></div><div class="redact"><span>CLASSIFIED</span><small>Tap to reveal</small></div></div>`).join("")}
+        <div class="end" hidden><div class="stamp s2">Revealed!</div><button class="cta" id="save">📲 Save to story</button><button class="ghost" id="again">See someone else's file</button></div>`}
     </div></div></div>`;
   const $ = (q: string) => sr.querySelector(q) as HTMLElement;
   $("#x").onclick = closeFile;
@@ -2070,23 +2070,23 @@ async function saveFile(f: any) {
   c.fillStyle = "#1d1636"; c.fillRect(0, 0, 1080, 1920); dots(c, "#ffffff14");
   c.fillStyle = "#c9a66b"; rr(c, 120, 130, 330, 110, 30); c.fill();
   c.fillStyle = "#0e0a1f"; rr(c, 80, 222, 920, 1580, 40); c.fill(); c.fillStyle = "#e9d3a2"; rr(c, 80, 200, 920, 1580, 40); c.fill(); c.lineWidth = 8; c.strokeStyle = "#1d1636"; c.stroke();
-  textLine(c, `תיק מס׳ ${f.no}`, 285, 172, 38, "#3a2a0a", 700, 300);
-  stickerText(c, "התיק הסודי של", 540, 330, 96, "#1d1636", "#e9d3a2", "#e9d3a2", 860);
+  textLine(c, `File No. ${f.no}`, 285, 172, 38, "#3a2a0a", 700, 300);
+  stickerText(c, "The secret file of", 540, 330, 96, "#1d1636", "#e9d3a2", "#e9d3a2", 860);
   stickerText(c, plainName(f.name), 540, 470, 150, "#c81e3c", "#fff", "#1d1636", 860);
   const lines: [string, string][] = [];
-  if (f.mentionedBy) lines.push(["👁️", `${plainName(f.mentionedBy[0])} הזכיר אותי ${fmt(f.mentionedBy[1])} פעמים`]);
-  if (f.fastest) lines.push(["🏃", `${plainName(f.fastest[0])} עונה לי תוך ${fmt(Math.max(1, Math.round(f.fastest[1])))} שניות`]);
-  if (f.ignorer) lines.push(["🧊", `${plainName(f.ignorer[0])} מתעלם ממני`]);
-  if (f.bestie) lines.push(["🤝", `הבסטי שלי בצ'אט: ${plainName(f.bestie[0])}`]);
+  if (f.mentionedBy) lines.push(["👁️", `${plainName(f.mentionedBy[0])} mentioned me ${fmt(f.mentionedBy[1])} times`]);
+  if (f.fastest) lines.push(["🏃", `${plainName(f.fastest[0])} replies to me within ${fmt(Math.max(1, Math.round(f.fastest[1])))} seconds`]);
+  if (f.ignorer) lines.push(["🧊", `${plainName(f.ignorer[0])} ignores me`]);
+  if (f.bestie) lines.push(["🤝", `My chat bestie: ${plainName(f.bestie[0])}`]);
   lines.slice(0, 4).forEach(([e, t], i) => { const y = 640 + i * 190; c.fillStyle = "#fff8e6"; rr(c, 150, y, 780, 150, 26); c.fill(); c.lineWidth = 5; c.strokeStyle = "#1d1636"; c.stroke();
     c.font = '70px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(e, 860, y + 75); textLine(c, t, 500, y + 75 - 22, 44, "#1d1636", 700, 600); });
   const vy = 640 + Math.min(4, lines.length) * 190 + 30;
-  textLine(c, "פסק הדין של בובי:", 540, vy, 40, "#5a4a2a", 700);
+  textLine(c, "Bubbi's verdict:", 540, vy, 40, "#5a4a2a", 700);
   stickerText(c, `${f.verdict.t}`, 540, vy + 95, 100, "#7b5cff", "#fff", "#1d1636", 860);
-  c.save(); c.translate(770, 1610); c.rotate(-.2); c.strokeStyle = "#c81e3c"; c.lineWidth = 10; rr(c, -190, -70, 380, 140, 18); c.stroke(); c.fillStyle = "#c81e3c"; c.font = '700 110px BarlowC, sans-serif'; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("סודי ביותר", 0, 8); c.restore();
+  c.save(); c.translate(770, 1610); c.rotate(-.2); c.strokeStyle = "#c81e3c"; c.lineWidth = 10; rr(c, -190, -70, 380, 140, 18); c.stroke(); c.fillStyle = "#c81e3c"; c.font = '700 110px BarlowC, sans-serif'; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("SECRET", 0, 8); c.restore();
   const bud = await budImage("shock"); c.drawImage(bud, 160, 1490, 220, 256);
-  textLine(c, "מה כתוב בתיק שלך? mi-amar.co.il", 540, 1860, 34, "#ffd23f", 700, 900);
-  await share(cv, `התיק-של-${plainName(f.name)}.png`, "התיק הסודי שלי");
+  textLine(c, "What does your file say? mi-amar.co.il/en", 540, 1860, 34, "#ffd23f", 700, 900);
+  await share(cv, `${plainName(f.name)}-secret-file.png`, "My secret file");
 }
 const FCSS = BUD_CSS_FILE();
 function BUD_CSS_FILE() { return `.buddy{display:inline-block;width:var(--bs,96px);aspect-ratio:172/200;flex:none}.buddy svg{width:100%;height:100%;display:block;overflow:visible}.buddy [data-m]{display:none}
@@ -2686,8 +2686,8 @@ function css() {
 .pmx-secrets li.pmx-free1{position:relative;cursor:pointer;display:grid!important;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;align-items:start;background:#ffd23f1f!important;border:2px dashed #ffd23f!important;border-radius:12px;padding:6px 8px;outline-offset:3px}
 .pmx-tap{display:block;grid-column:1/-1;font-style:normal;font-weight:700;font-size:.8rem;color:#ffd23f;margin-top:3px;animation:pmxBob 1.2s ease-in-out infinite alternate}
 .pmx-free1.open .pmx-blur{filter:none;animation:pmxPop .5s cubic-bezier(.2,1.6,.4,1);background:#ffd23f;color:#1d1636}
-.pmx-secrets li.pmx-free1.open{border-style:solid;background:#ffd23f2e}.pmx-free1.open .pmx-tap{animation:none;color:#fff;font-weight:400}.pmx-free1.open .pmx-tap::before{content:"✨ זה היה בחינם. ";font-weight:700;color:#ffd23f}
-.pmx-free1.open .pmx-tap{font-size:0}.pmx-free1.open .pmx-tap::after{content:"כל השאר מחכה בפנים 👇";font-size:.8rem}.pmx-free1.open .pmx-tap::before{font-size:.8rem}
+.pmx-secrets li.pmx-free1.open{border-style:solid;background:#ffd23f2e}.pmx-free1.open .pmx-tap{animation:none;color:#fff;font-weight:400}.pmx-free1.open .pmx-tap::before{content:"✨ That one was free. ";font-weight:700;color:#ffd23f}
+.pmx-free1.open .pmx-tap{font-size:0}.pmx-free1.open .pmx-tap::after{content:"The rest is waiting inside 👇";font-size:.8rem}.pmx-free1.open .pmx-tap::before{font-size:.8rem}
 @keyframes pmxPop{0%{transform:scale(.6)}100%{transform:none}}
 .pmx-try{background:#e9d3a2;color:#1d1636;border:3px solid #1d1636;border-radius:8px 18px 18px 18px;padding:12px;display:grid;gap:7px;text-align:left;box-shadow:0 6px 0 #1d1636;transform:rotate(-1deg)}
 .pmx-try-h{display:grid;gap:1px}.pmx-try-h small{font-size:.75rem;color:#7a5a2a;font-weight:700}.pmx-try-h b{font-family:BarlowC,sans-serif;font-size:1.7rem;line-height:1}

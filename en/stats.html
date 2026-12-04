@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<script>(function(){try{if(location.hostname!=="mi-amar.pages.dev"&&location.hostname!=="www.mi-amar.co.il")return;var s=null;try{s=JSON.parse(sessionStorage.getItem("miamar")||"null")}catch(e){}if(s&&/^(lobby|play|mid|end|remote)$/.test(s.screen||""))return;location.replace("https://mi-amar.co.il"+location.pathname+location.search+location.hash)}catch(e){}})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#120d26">
+<title>Who Said It? · Stats (EN)</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: "Karantina"; font-weight: 700; font-display: swap; src: url(/fonts/karantina-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Varela Round"; font-display: swap; src: url(/fonts/varela-round-latin-400-normal.woff2) format("woff2"); }
+:root {
+  --bg: #120d26; --surface: #1b1538; --surface2: #241c4a; --line: #33295f; --grid: #2a2252;
+  --text: #f4efff; --dim: #b4a9d6; --faint: #8a7fb3;
+  --c-games: #ff5c93; --c-visits: #5fb4ff; --c-players: #ffd23f; --c-money: #3fe0b0; --c-warn: #ff9f3f;
+  --good: #3fe0b0; --bad: #ff6b81;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: "Varela Round", system-ui, sans-serif; line-height: 1.45; }
+main { max-width: 820px; margin: 0 auto; padding: 18px 14px 60px; display: grid; gap: 14px; }
+h1 { font-family: Karantina, sans-serif; font-size: 2.6rem; line-height: .9; margin: 0; }
+h1 span { color: var(--c-players); }
+h2 { margin: 0; font-size: 1.05rem; }
+p { margin: 0; }
+.dim { color: var(--dim); }
+.small { font-size: .82rem; }
+.num { font-variant-numeric: tabular-nums; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: grid; gap: 10px; }
+
+/* header */
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.head .meta { display: flex; align-items: center; gap: 8px; }
+.icon-btn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; font-size: 1.1rem; }
+
+/* live */
+.live { display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, rgba(63,224,176,.14), rgba(95,180,255,.08)); border-color: #2c6e62; }
+.live > div { flex: 1; display: grid; }
+.live b { font-size: 1.05rem; }
+.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 0 rgba(63,224,176,.7); animation: pulse 1.6s infinite; }
+@keyframes pulse { 70% { box-shadow: 0 0 0 10px rgba(63,224,176,0); } 100% { box-shadow: 0 0 0 0 rgba(63,224,176,0); } }
+.live details { flex: none; }
+.live summary { list-style: none; font-size: .82rem; color: var(--dim); border: 1px solid var(--line); border-radius: 99px; padding: 4px 10px; cursor: pointer; }
+.live summary::-webkit-details-marker { display: none; }
+.livegrid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; margin-top: 8px; }
+.livegrid div { background: rgba(0,0,0,.2); border-radius: 10px; padding: 8px 10px; display: grid; }
+.livegrid b { font-size: 1.3rem; }
+.livegrid div:last-child:nth-child(odd) { grid-column: span 2; }
+.livegrid span { color: var(--dim); font-size: .75rem; }
+
+/* period */
+.period { position: sticky; top: 0; z-index: 5; background: rgba(18,13,38,.92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); margin: 0 -14px; padding: 8px 14px; display: grid; gap: 6px; border-bottom: 1px solid var(--line); }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { flex: none; padding: 7px 13px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); font-size: .9rem; }
+.chips button.on { background: var(--c-players); color: #17112e; border-color: var(--c-players); font-weight: 700; }
+.range { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.range[hidden] { display: none; }
+.range label { display: grid; gap: 3px; font-size: .8rem; color: var(--dim); }
+.range input, .range select { font: inherit; background: var(--surface2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 7px; min-height: 40px; color-scheme: dark; }
+
+/* KPI tiles */
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+@media (min-width: 640px) { .kpis { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 2px; position: relative; overflow: hidden; }
+.kpi::before { content: ""; position: absolute; inset-inline-start: 0; top: 12px; bottom: 12px; width: 4px; border-radius: 0 4px 4px 0; background: var(--k, var(--line)); }
+.kpi .lab { font-size: .82rem; color: var(--dim); }
+.kpi .val { font-family: Karantina, sans-serif; font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.kpi .sub { font-size: .75rem; color: var(--faint); }
+.delta { font-size: .78rem; font-weight: 700; }
+.delta.up { color: var(--good); } .delta.down { color: var(--bad); } .delta.flat { color: var(--dim); }
+
+/* insights */
+.ins { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.ins li { display: flex; gap: 10px; align-items: flex-start; font-size: .92rem; background: var(--surface2); border-radius: 12px; padding: 9px 11px; }
+.ins li em { font-style: normal; flex: none; }
+
+/* chart */
+.chart-wrap { position: relative; }
+.chart-wrap svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-wrap .axis { fill: var(--faint); font-size: 11px; font-family: inherit; }
+.chart-wrap .gl { stroke: var(--grid); stroke-width: 1; }
+.chart-wrap .barm { fill: var(--c-games); }
+.chart-wrap .barm.today { fill: #ff8fb5; }
+.chart-wrap .hit { fill: transparent; cursor: crosshair; }
+.chart-wrap .hl { fill: rgba(255,255,255,.06); }
+.tip { position: absolute; pointer-events: none; background: #0c0820; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: .8rem; min-width: 150px; box-shadow: 0 6px 20px rgba(0,0,0,.4); display: grid; gap: 2px; z-index: 3; }
+.tip[hidden] { display: none; }
+.tip b { font-size: .85rem; }
+.tip span { display: flex; justify-content: space-between; gap: 12px; }
+.tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-inline-end: 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: .8rem; color: var(--dim); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 6px; vertical-align: -1px; }
+
+/* sections */
+details.sec { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; }
+details.sec > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 14px; }
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary h2 { flex: 1; }
+details.sec > summary .peek { font-size: .85rem; color: var(--dim); text-align: right; }
+details.sec > summary .chev { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); transition: transform .2s ease-out; font-size: .8rem; }
+details.sec[open] > summary .chev { transform: rotate(180deg); }
+.sec-body { padding: 0 14px 16px; display: grid; gap: 16px; }
+.blk { display: grid; gap: 8px; }
+.blk h3 { margin: 0; font-size: .95rem; }
+.blk .note { font-size: .78rem; color: var(--faint); }
+
+/* funnel & bar rows */
+.funnel { display: grid; gap: 6px; }
+.fs { display: grid; gap: 4px; }
+.fs .top { display: flex; justify-content: space-between; gap: 10px; font-size: .88rem; }
+.fs .top b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fs .track { height: 12px; border-radius: 99px; background: rgba(255,255,255,.05); overflow: hidden; }
+.fs .track i { display: block; height: 100%; border-radius: 99px; background: var(--fc, var(--c-visits)); min-width: 2px; }
+.fs .conv { font-size: .75rem; color: var(--dim); }
+.fs.worst .conv { color: var(--c-warn); font-weight: 700; }
+.fs.sub .top { font-size: .8rem; color: var(--dim); padding-inline-start: 14px; }
+.fs.sub .track { height: 6px; margin-inline-start: 14px; }
+.rows { display: grid; gap: 7px; }
+.row { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0,1fr) auto; gap: 10px; align-items: center; font-size: .86rem; }
+.row .track { height: 10px; border-radius: 99px; background: rgba(255,255,255,.05); overflow: hidden; }
+.row .track i { display: block; height: 100%; border-radius: 99px; background: var(--rc, var(--c-visits)); min-width: 2px; }
+.row b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kv { display: grid; gap: 0; }
+.kv div { display: flex; justify-content: space-between; gap: 10px; font-size: .86rem; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+.kv div:last-child { border-bottom: 0; }
+.kv b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.empty { color: var(--faint); font-size: .85rem; }
+.hours svg .barh { fill: var(--c-visits); }
+.tools { display: grid; gap: 8px; }
+.tools button { justify-self: start; background: var(--surface2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.err { color: var(--bad); }
+@media (prefers-reduced-motion: reduce) { .dot { animation: none; } details.sec > summary .chev { transition: none; } }
+table.ab{width:100%;border-collapse:collapse;font-size:.88rem}table.ab th,table.ab td{padding:7px 6px;text-align:left;border-bottom:1px solid #ffffff1a}table.ab th{font-weight:600;opacity:.7;font-size:.78rem}table.ab tr.win td{color:#3fe0b0}
+</style>
+</head>
+<body>
+<main>
+  <header class="head">
+    <div><h1>Who Said <span>It?</span> · EN</h1><p class="dim small" id="upd">Loading…</p></div>
+    <div class="meta"><button class="icon-btn" id="again" aria-label="Refresh">↻</button></div>
+  </header>
+
+  <section class="card live" aria-live="polite">
+    <span class="dot" aria-hidden="true"></span>
+    <div><b id="lvHead">Connecting…</b><span class="dim small" id="lvNote"></span></div>
+    <details><summary>Details</summary>
+      <div class="livegrid">
+        <div><b id="lvGames" class="num">–</b><span>Active games</span></div>
+        <div><b id="lvLobby" class="num">–</b><span>Lobbies waiting</span></div>
+        <div><b id="lvPhones" class="num">–</b><span>Phones in a game</span></div>
+        <div><b id="lvSite" class="num">–</b><span>Browsing the site</span></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="period" aria-label="Time range">
+    <div class="chips" id="quick">
+      <button data-q="today">Today</button><button data-q="yday">Yesterday</button><button data-q="7">7 days</button><button data-q="30">30 days</button><button data-q="all">All time</button><button data-q="custom">📅 Custom</button>
+    </div>
+    <div class="range" id="range" hidden>
+      <label>From date<input type="date" id="dFrom"></label><label>To date<input type="date" id="dTo"></label>
+      <label>From hour<select id="hFrom"></select></label><label>To hour<select id="hTo"></select></label>
+    </div>
+    <p class="dim small" id="note"></p>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="Key numbers"></section>
+
+  <section class="card"><h2>💡 What stands out</h2><ul class="ins" id="ins"></ul></section>
+
+  <section class="card">
+    <h2 id="trendTitle">Games per day</h2>
+    <div class="legend"><span><i style="background:var(--c-games)"></i>Games started</span><span class="dim">Tap a bar to see that day in full</span></div>
+    <div class="chart-wrap" id="trend"></div>
+  </section>
+
+  <details class="sec" open>
+    <summary><h2>🎮 The game</h2><span class="peek" id="pkGame"></span><span class="chev" aria-hidden="true">▾</span></summary>
+    <div class="sec-body">
+      <div class="blk"><h3>The journey of someone who walks in on their own</h3><p class="note">Not counting people who came from a QR scan inside a game. "Uploaded" includes a new chat, the demo and a saved group.</p><div class="funnel" id="fGame"></div></div>
+      <div class="blk"><h3>⏰ Visits by hour</h3><div class="chart-wrap hours" id="hours"></div></div>
+    </div>
+  </details>
+
+  <details class="sec" open>
+    <summary><h2>🧭 Where people come from, and who brings more people</h2><span class="peek" id="pkSrc"></span><span class="chev" aria-hidden="true">▾</span></summary>
+    <div class="sec-body">
+      <div class="blk"><h3>"How'd you find us?"</h3><p class="note">A one-tap question on the home page, asked once per phone. It shows not only how many came from each place, but how many of them uploaded a chat and how many bought.</p><div id="srcT"></div></div>
+      <div class="blk"><h3>📤 Sharing to the group from the summary</h3><p class="note">The green button after the "who is the biggest yapper" guess and at the end of the summary. Each tap sends the group a message with a link. "Arrived from a shared link" counts people who opened that link.</p><div class="kv" id="shareKv"></div></div>
+      <div class="blk"><h3>📖 The chat export guide</h3><p class="note">Shown to people who tap the summary card before they have ever uploaded a chat.</p><div class="funnel" id="fEx"></div></div>
+    </div>
+  </details>
+
+  <details class="sec" open>
+    <summary><h2>📊 Year in review (WhatsApp Wrapped)</h2><span class="peek" id="pkWr"></span><span class="chev" aria-hidden="true">▾</span></summary>
+    <div class="sec-body">
+      <div class="blk"><h3>The journey inside the summary</h3><p class="note">From opening the summary to buying. Each step is counted once per time the summary is opened.</p><div class="funnel" id="fWr"></div></div>
+      <div class="blk"><h3>🚪 Where they closed the summary</h3><p class="note">Which slide they were on when they tapped ✕.</p><div class="rows" id="wrClose"></div></div>
+      <div class="blk"><h3>🚀 How they got into the summary</h3><div class="rows" id="wrFrom"></div></div>
+      <div class="blk"><h3>⏱️ How long they stayed in the summary</h3><div class="rows" id="wrTime"></div></div>
+      <div class="blk"><h3>More</h3><div class="kv" id="pmWrap"></div></div>
+    </div>
+  </details>
+
+  <details class="sec" open>
+    <summary><h2>💰 Premium</h2><span class="peek" id="pkPm"></span><span class="chev" aria-hidden="true">▾</span></summary>
+    <div class="sec-body">
+      <div class="blk"><h3>The purchase journey</h3><p class="note">From seeing premium to premium unlocking. "Tapped PayPal" is a tap, not a payment. "PayPal approved" means the payment went through on our side. The real purchase count is "Unlocked".</p><div class="funnel" id="fPm"></div></div>
+      <div class="blk"><h3>🚪 How checkout ended without a purchase</h3><p class="note">Counted per attempt, so one person can show up more than once.</p><div class="rows" id="pmWhy"></div></div>
+      <div class="blk"><h3>Where they opened checkout from</h3><div class="rows" id="pmFrom"></div></div>
+      <div class="blk"><h3>🔍 Bubbi's scan</h3><div class="rows" id="pmScan"></div></div>
+      <div class="blk"><h3>⭐ The premium page</h3><div class="rows" id="pmPass"></div></div>
+      <div class="blk"><h3>More</h3><div class="kv" id="pmMore"></div></div>
+    </div>
+  </details>
+
+  <details class="sec">
+    <summary><h2>🌱 Growth</h2><span class="peek" id="pkGrow"></span><span class="chev" aria-hidden="true">▾</span></summary>
+    <div class="sec-body">
+      <div class="blk"><h3>Players who become hosts</h3><div class="kv" id="grow"></div></div>
+      <div class="blk"><h3>Traffic sources</h3><div class="rows" id="src"></div></div>
+      <div class="blk"><h3>Devices</h3><div class="rows" id="dev"></div></div>
+      <div class="blk"><h3>Countries</h3><p class="note">Based on the phone's time zone.</p><div class="rows" id="geo"></div></div>
+    </div>
+  </details>
+
+  <details class="sec">
+    <summary><h2>👍 Which questions people like</h2><span class="peek" id="pkRate"></span><span class="chev" aria-hidden="true">▾</span></summary>
+    <div class="sec-body"><p class="note">Share of 👍 out of all ratings, all time.</p><div class="rows" id="rates"></div></div>
+  </details>
+
+  <details class="sec">
+    <summary><h2>🔧 Tools</h2><span class="chev" aria-hidden="true">▾</span></summary>
+    <div class="sec-body tools">
+      <button id="meBtn" type="button"></button>
+      <button id="lvTest" type="button">🧪 Test the live counter: count me too</button>
+      <p class="note">Nothing from the chats and nothing that identifies anyone is stored here, only numbers. This page only shows the English site (counters prefixed "en_"); the Hebrew site's numbers are never mixed in. Tip: put mi-amar.co.il/en?ref=tiktok in your TikTok bio, and ?ref=instagram on Instagram, to see exactly where people came from.</p>
+    </div>
+  </details>
+</main>
+<script src="/config.js"></script>
+<script src="/en/game.js"></script>
+<script>
+(() => {
+  const net = window.Chat.createNet(window.MIAMAR_FIREBASE);
+  const PRICE = 4.99; // US$ per unlock, the same number the server charges (functions/api/_pp.js)
+  const $ = (id) => document.getElementById(id);
+  const n = (x) => Number(x || 0).toLocaleString("en-US");
+  const usd = (x) => "$" + Number(x || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const pad = (h) => String(h).padStart(2, "0");
+  const key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const addDays = (k, a) => { const d = new Date(k + "T12:00"); d.setDate(d.getDate() + a); return key(d); };
+  const dayDiff = (a, b) => Math.round((new Date(b + "T12:00") - new Date(a + "T12:00")) / 864e5);
+  const fmtD = (k) => new Date(k + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const pctN = (a, b) => (b ? (a / b) * 100 : null);
+  const pct = (a, b) => { const p = pctN(a, b); return p == null || p > 100 ? "–" : (p < 10 && p > 0 ? p.toFixed(1) : Math.round(p)) + "%"; };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const EN = "en_"; // every English counter is stored as en_<name>; Hebrew counters have no prefix and are ignored here
+  let START = key(new Date());
+
+  ["hFrom", "hTo"].forEach((id, j) => { $(id).innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${pad(h)}:${j ? "59" : "00"}</option>`).join(""); });
+  $("hTo").value = 23;
+  let S = null, Q = "today";
+  const setQuick = (q) => {
+    Q = q; $("range").hidden = q !== "custom";
+    if (q !== "custom") {
+      const t = key(new Date());
+      const from = { today: t, yday: addDays(t, -1), 7: addDays(t, -6), 30: addDays(t, -29), all: START }[q];
+      $("dFrom").value = from; $("dTo").value = q === "yday" ? addDays(t, -1) : t; $("hFrom").value = 0; $("hTo").value = 23;
+    }
+    render();
+  };
+  $("quick").onclick = (e) => { const q = e.target.closest("button")?.dataset.q; if (q) setQuick(q); };
+  ["dFrom", "dTo", "hFrom", "hTo"].forEach((id) => { $(id).onchange = () => render(); });
+
+  // keep only the English counters and strip the prefix, so the rest of the page reads plain names:
+  // total: en_visit -> visit; days: en_visit -> visit, and hourly h09_en_visit -> h09_visit
+  const HKE = /^h(\d\d)_en_(.+)$/;
+  function onlyEnglish(raw) {
+    const out = { total: {}, days: {} };
+    for (const [k, v] of Object.entries((raw && raw.total) || {})) if (k.startsWith(EN)) out.total[k.slice(EN.length)] = v;
+    for (const [d, o] of Object.entries((raw && raw.days) || {})) {
+      const x = {};
+      for (const [k, v] of Object.entries(o || {})) {
+        const m = HKE.exec(k);
+        if (m) x[`h${m[1]}_${m[2]}`] = v;
+        else if (k.startsWith(EN)) x[k.slice(EN.length)] = v;
+      }
+      // a sale is counted twice: by the buyer's phone when premium opens (pm_unlocked) and by the server when PayPal is captured (pp_paid).
+      // The larger of the two is the real number
+      x.pm_unlocked = Math.max(x.pm_unlocked || 0, x.pp_paid || 0);
+      if (Object.keys(x).length) out.days[d] = x;
+    }
+    return out;
+  }
+
+  async function load() {
+    $("upd").textContent = "Loading…";
+    const raw = await net.readStats();
+    if (!raw) { $("upd").innerHTML = '<span class="err">Could not read the data.</span>'; return; }
+    S = onlyEnglish(raw);
+    const first = Object.keys(S.days).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d)).sort()[0];
+    START = first || key(new Date());
+    if (!$("dFrom").value) setQuick("today"); else { if (Q === "all") $("dFrom").value = START; render(); }
+    $("upd").textContent = "Updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  }
+
+  // sum every counter over a date range and an hour window (hourly keys look like h09_visit after the prefix is stripped)
+  const HK = /^h(\d\d)_(.+)$/;
+  function sum(from, to, hf = 0, ht = 23) {
+    const t = {}, all = hf === 0 && ht === 23, inH = (h) => (hf <= ht ? h >= hf && h <= ht : h >= hf || h <= ht);
+    for (const [d, o] of Object.entries(S.days || {})) {
+      if (d < from || d > to) continue;
+      for (const [k, v] of Object.entries(o)) {
+        const m = HK.exec(k);
+        if (m) { if (!all && inH(+m[1])) t[m[2]] = (t[m[2]] || 0) + (v || 0); }
+        else if (all && !k.startsWith("r_")) t[k] = (t[k] || 0) + (v || 0);
+      }
+    }
+    return t;
+  }
+  const started = (t) => (t.started || 0) + (t.single || 0);
+
+  function render() {
+    if (!S) return;
+    document.querySelectorAll("#quick button").forEach((b) => b.classList.toggle("on", b.dataset.q === Q));
+    const today = key(new Date());
+    let from = $("dFrom").value || START, to = $("dTo").value || today; if (from > to) [from, to] = [to, from];
+    const hf = +$("hFrom").value, ht = +$("hTo").value, allH = hf === 0 && ht === 23;
+    const t = sum(from, to, hf, ht), g = (k) => t[k] || 0;
+
+    // the comparison period: today vs yesterday up to the same hour; otherwise the same number of days before
+    let cmp, cmpLabel;
+    if (from === today && to === today && allH) { const h = new Date().getHours(); cmp = sum(addDays(today, -1), addDays(today, -1), 0, h); cmpLabel = `vs. yesterday up to ${pad(h + 1 > 23 ? 23 : h + 1)}:00`; }
+    else { const len = dayDiff(from, to) + 1; cmp = sum(addDays(from, -len), addDays(from, -1), hf, ht); cmpLabel = len === 1 ? "vs. the day before" : `vs. the ${len} days before`; }
+    const hasCmp = Object.keys(cmp).length > 0 && addDays(from, -1) >= START;
+    $("note").textContent = (from === to ? `${fmtD(from)}` : `${fmtD(from)} to ${fmtD(to)}`) + (allH ? "" : ` · ${pad(hf)}:00–${pad(ht)}:59`) + (hasCmp ? ` · change is measured ${cmpLabel}` : "");
+
+    // KPI tiles. Revenue = paid unlocks x US$4.99
+    const sales = g("pm_unlocked"), fin = g("finished"), cs = cmp.pm_unlocked || 0, cf = cmp.finished || 0;
+    const REV = sales * PRICE;
+    const delta = (a, b, isPct) => {
+      if (!hasCmp || b == null) return "";
+      if (!b && !a) return `<span class="delta flat">— no change</span>`;
+      if (!b) return `<span class="delta up">▲ new</span>`;
+      const d = isPct ? a - b : ((a - b) / b) * 100; if (Math.abs(d) < (isPct ? .05 : 1)) return `<span class="delta flat">— no change</span>`;
+      return `<span class="delta ${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"} ${isPct ? Math.abs(d).toFixed(1) + " pts" : Math.round(Math.abs(d)) + "%"}</span>`;
+    };
+    const buyRate = fin ? (sales / fin) * 100 : null, cBuy = cf ? (cs / cf) * 100 : null;
+    const K = [
+      ["Site visits", n(g("visit")), delta(g("visit"), cmp.visit || 0), "var(--c-visits)", `${n(g("src_qr"))} of them via a scan inside a game`],
+      ["Games started", n(started(t)), delta(started(t), started(cmp)), "var(--c-games)", `${n(fin)} reached the end`],
+      ["Players on phones", n(g("players")), delta(g("players"), cmp.players || 0), "var(--c-players)", g("games") ? `${(g("players") / g("games")).toFixed(1)} per lobby on average` : ""],
+      ["💰 Purchases", n(sales), delta(sales, cs), "var(--c-money)", `Premium unlocked for ${n(sales)} groups`],
+      ["💰 Revenue", usd(REV), delta(sales, cs), "var(--c-money)", `${usd(PRICE)} per unlock (USD, before PayPal fees)`],
+      ["Purchase rate", buyRate == null ? "–" : buyRate.toFixed(1) + "%", buyRate == null || cBuy == null ? "" : delta(buyRate, cBuy, true), "var(--c-money)", "Of games that reached the end"],
+    ];
+    $("kpis").innerHTML = K.map(([l, v, d, c, s]) => `<div class="kpi" style="--k:${c}"><span class="lab">${l}</span><span class="val">${v}</span>${d}<span class="sub">${s}</span></div>`).join("");
+
+    // the game journey
+    const direct = Math.max(0, g("visit") - g("src_qr")), up = g("upload") + g("demo_start") + g("my_open");
+    const fGame = [["Walked in on their own", direct], ["Uploaded a chat", up], ["· New chat", g("upload"), 1], ["· Demo", g("demo_start"), 1], ["· From \"My groups\"", g("my_open"), 1], ["Started a game", started(t)], ["Reached the end", fin]];
+    funnel("fGame", fGame, "var(--c-visits)");
+    $("pkGame").textContent = `${n(started(t))} games`;
+
+    // the premium journey (PayPal checkout)
+    const seen = g("pm_seen") + g("pm_scan");
+    const fPm = [["Saw premium", seen], ["Opened checkout", g("pm_open")], ["Tapped the PayPal button", g("pp_click")], ["PayPal approved", g("pp_ok")], ["💰 Premium unlocked", sales]];
+    const worstPm = funnel("fPm", fPm, "var(--c-money)");
+    $("pkPm").textContent = `${n(sales)} purchases · ${usd(REV)}`;
+
+    const out = [["❌ Closed the checkout window", g("pp_close")], ["↩️ Cancelled in PayPal", g("pp_cancel")], ["🚫 Card or PayPal declined", g("pp_declined")], ["⚠️ Could not confirm the payment", g("pp_fail")], ["🐞 PayPal reported an error", g("pp_err")], ["📡 Checkout failed to load", g("pp_load_fail")], ["🔌 Checkout not switched on", g("pp_not_ready")]];
+    const outAll = out.reduce((a, x) => a + x[1], 0);
+    bars("pmWhy", out.map(([l, v]) => [l, v, pct(v, outAll)]), "var(--c-warn)", `${n(outAll)} attempts ended without a purchase`);
+    const FROM = { pm_from_setup: "Card on the setup screen", pm_from_wrapped: "The locked slide in the summary", pm_from_end: "End of the game", pm_from_file: "Locked secret file", pm_from_mid: "Middle of the game", pm_from_lobby: "The waiting screen", pm_from_card: "A player's file on their phone", pm_from_scan: "Bubbi's scan", pm_from_pass: "The premium page", pm_from_pass_top: "The premium page (top bar on home)", pm_from_pass_home: "The premium page (card on home)", pm_from_pass_strip: "The premium page (strip on setup)", pm_from_pass_panel: "The premium page (panel on setup)", pm_from_pass_scan: "The premium page (from the scan)" };
+    bars("pmFrom", Object.entries(t).filter(([k]) => k.startsWith("pm_from_")).sort((a, b) => b[1] - a[1]).map(([k, v]) => [FROM[k] || k.slice(8), v]), "var(--c-players)");
+    bars("pmScan", [["Saw the scan", g("pm_scan")], ["🎮 Chose to play free", g("pm_scan_play"), pct(g("pm_scan_play"), g("pm_scan"))], ["🔓 Tapped \"Unlock everyone\"", g("pm_scan_buy"), pct(g("pm_scan_buy"), g("pm_scan"))], ["Tapped a locked finding", g("pm_scan_item"), pct(g("pm_scan_item"), g("pm_scan"))], ["Showed more findings", g("pm_scan_more"), pct(g("pm_scan_more"), g("pm_scan"))], ["Skipped", g("pm_scan_skip"), pct(g("pm_scan_skip"), g("pm_scan"))]], "var(--c-money)");
+
+    // where people come from, and who brings more people
+    { const SRC = [["tiktok", "🎵 TikTok"], ["insta", "📸 Instagram"], ["friend", "👥 A friend sent it"], ["wa", "💬 Link shared from a summary"], ["google", "🔎 Googled it"], ["other", "❓ Other"]];
+      const rows = SRC.map(([k, l]) => ({ l, a: g("hw_" + k), u: g("hw_up_" + k), b: g("hw_buy_" + k) })), all = rows.reduce((t, r) => t + r.a, 0);
+      $("srcT").innerHTML = `<table class="ab"><thead><tr><th>Source</th><th>Answered</th><th>Uploaded a chat</th><th>Bought</th></tr></thead><tbody>${rows.sort((x, y) => y.a - x.a).map((r) => `<tr><td>${r.l}</td><td><b>${n(r.a)}</b> <small>${pct(r.a, all)}</small></td><td>${n(r.u)} <small>${pct(r.u, r.a)}</small></td><td>${n(r.b)}</td></tr>`).join("")}</tbody></table><p class="note">Saw the question: ${n(g("hw_seen"))} · Answered: ${n(all)} · Skipped: ${n(g("hw_skip"))}</p>`;
+      $("pkSrc").textContent = `${n(all)} answered · ${n(g("wr_share"))} shares`;
+      kv("shareKv", [["📤 Tapped \"Send to the group\"", n(g("wr_share"))], ["· After the yapper guess", n(g("wr_share_guess"))], ["· At the end of the summary", n(g("wr_share_end"))], ["🔗 Arrived from a shared link", n(g("ref_wa"))], ["🔎 Arrived from the year-in-review landing page", n(g("ref_lp"))], ["🎮 Players who tapped \"My group's year in review\" after a game", n(g("p_yr_cta"))]]);
+      funnel("fEx", [["Saw the guide", g("ex_guide_year")], ["Tapped \"I have the file\"", g("ex_guide_go")]], "var(--c-players)"); }
+
+    // the year summary
+    const fWr = [["Opened the summary", g("wr_open")], ["Tapped to start", g("wr_go")], ["Saw the opening", g("wr_at_cold")], ["Saw how many messages they sent", g("wr_at_total")], ["Reached the yapper guess", g("wr_at_guess")], ["Saw the free taste", g("wr_at_taste")], ["Saw the trailer", g("wr_at_trailer")], ["🔒 Reached the price slide", g("wr_at_lock")], ["Tapped \"Unlock for everyone\"", g("wr_buy_click")], ["💰 Bought from inside the summary", g("wr_unlocked")]];
+    funnel("fWr", fWr, "var(--c-money)");
+    $("pkWr").textContent = `${n(g("wrapped_open") + g("wrapped_auto"))} opens · ${n(g("wr_unlocked"))} purchases`;
+    const CL = { cold: "The opening", ch: "A chapter screen", intro: "The group's year intro", center: "The centerpiece slide", total: "Total messages", guess: "The yapper guess", taste: "The free taste", trailer: "The trailer", lock: "🔒 The price slide", end: "The final awards", p: "A premium slide", start: "The start screen" };
+    bars("wrClose", Object.keys(CL).map((k) => [CL[k], g("wr_close_" + k), pct(g("wr_close_" + k), g("wr_close"))]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]), "var(--c-warn)", `${n(g("wr_close"))} closed it partway through`);
+    bars("wrFrom", [["📊 The summary card on the home page", g("yr_upload")], ["📂 From \"My groups\"", g("yr_my")], ["🎮 Opened itself at the end of a game", g("wrapped_auto")], ["🎁 From a button inside the game or premium", Math.max(0, g("wrapped_open") - g("yr_upload") - g("yr_my"))]].filter((x) => x[1]).sort((a, b) => b[1] - a[1]), "var(--c-players)");
+    const tAll = g("wr_t15") + g("wr_t45") + g("wr_t90") + g("wr_t90p");
+    bars("wrTime", [["Under 15 seconds", g("wr_t15"), pct(g("wr_t15"), tAll)], ["15 to 45 seconds", g("wr_t45"), pct(g("wr_t45"), tAll)], ["45 seconds to 1.5 minutes", g("wr_t90"), pct(g("wr_t90"), tAll)], ["Over 1.5 minutes", g("wr_t90p"), pct(g("wr_t90p"), tAll)]], "var(--c-visits)", tAll ? `${n(tAll)} exits measured` : "");
+    const gs = g("wr_guess_ok") + g("wr_guess_no");
+    kv("pmWrap", [["📊 Tapped the summary card on the home page", n(g("yr_click"))], ["📊 Uploaded a chat for the summary", n(g("yr_upload"))], ["🔗 Arrived from a video link", n(g("yr_link"))], ["🎯 Guessed the yapper correctly", gs ? `${n(g("wr_guess_ok"))} of ${n(gs)} (${pct(g("wr_guess_ok"), gs)})` : "0"], ["💬 Asked someone else to pay", n(g("wr_ask"))], ["🏁 Finished the free summary", n(g("wrapped_end_free"))], ["⭐ Premium slides viewed (by buyers)", n(g("wr_pslide"))], ["🏁 Finished the full summary", n(g("wrapped_end"))], ["📲 Saved to a story (free / premium)", `${n(g("story_save_free"))} / ${n(g("story_save"))}`], ["↻ Watched again from the start", n(g("wr_again"))], ["🔇 Muted the sound", n(g("wr_mute"))]]);
+    bars("pmPass", [["Opened the page", g("pm_pass")], ["· From the top bar on home", g("pm_pass_top")], ["· From the card on home", g("pm_pass_home")], ["· From the strip on setup", g("pm_pass_strip")], ["· From the panel on setup", g("pm_pass_panel")], ["· From the scan", g("pm_pass_scan")], ["Tapped the gold button", g("pm_pass_go"), pct(g("pm_pass_go"), g("pm_pass"))], ["👀 Peeked at the 3 free slides", g("pm_pass_peek")], ["Chose to play free", g("pm_pass_free")]], "var(--c-players)");
+    kv("pmMore", [["🎁 Unlocked with a gift code", n(g("pm_gift"))], ["🎁 Opened the gift code window", n(g("gift_open"))], ["🎁 Typed a wrong or used-up code", n(g("gift_bad"))], ["💬 Asked someone else to pay (checkout / summary)", `${n(g("pm_ask_buy"))} / ${n(g("pm_ask_wrapped"))}`], ["🔁 Premium re-opened after returning to the site", n(g("pm_return_open"))], ["Saw the secrets on the waiting screen", n(g("pm_lobby_seen"))], ["Saw the mid-game teaser", n(g("pm_mid_seen"))], ["Saw a file card on a phone", n(g("pm_card_seen"))], ["Tapped a free teaser", n(g("teaser_free"))], ["Players given a locked file / opened it", `${n(g("file_fab_locked"))} / ${n(g("file_locked"))}`], ["Opened certificates / files", `${n(g("certs_open"))} / ${n(g("files_open"))}`]]);
+
+    // growth
+    kv("grow", [["Tapped \"Upload another group\"", `${n(g("p_host_cta"))} · ${pct(g("p_host_cta"), g("src_qr"))} of players`], ["⭐ Actually uploaded a chat (became hosts)", n(g("player_hosted"))], ["Groups saved / opened from the list / deleted", `${n(g("my_saved"))} / ${n(g("my_open"))} / ${n(g("my_delete"))}`], ["\"Add to home screen\": tapped / installed", `${n(g("a2hs_click"))} / ${n(g("a2hs_ok"))}`]]);
+    $("pkGrow").textContent = `${n(g("player_hosted"))} players became hosts`;
+    // sources, devices and countries. The site writes src_/dev_/geo_ keys; the time-zone geo keys it writes today are il/am/eu/other/unknown,
+    // and us/uk/in/br are listed too so they show correctly if the writer is made more specific
+    const NAMES = { src_tiktok: "TikTok", src_instagram: "Instagram", src_insta: "Instagram", src_ig: "Instagram", src_whatsapp: "WhatsApp", src_facebook: "Facebook", src_google: "Google", src_x: "X (Twitter)", src_reddit: "Reddit", src_qr: "Scan inside a game", src_direct: "Direct", src_other: "Other sites", src_chatgptcom: "ChatGPT", src_bing: "Bing",
+      dev_ios: "iPhone", dev_android: "Android", dev_desktop: "Computer", geo_us: "United States", geo_uk: "United Kingdom", geo_gb: "United Kingdom", geo_eu: "Europe", geo_in: "India", geo_br: "Brazil", geo_am: "The Americas", geo_il: "Israel", geo_other: "Other", geo_unknown: "Unknown" };
+    const byPrefix = (p) => Object.entries(t).filter(([k]) => k.startsWith(p)).sort((a, b) => b[1] - a[1]);
+    const tot = (p) => byPrefix(p).reduce((a, x) => a + x[1], 0);
+    ["src_", "dev_", "geo_"].forEach((p, i) => bars(["src", "dev", "geo"][i], byPrefix(p).map(([k, v]) => [NAMES[k] || k.slice(p.length), v, pct(v, tot(p))]), "var(--c-visits)"));
+
+    // ratings (all time)
+    const KN = { wtf: "WTF moment", story: "The group's story", legend: "Who said it first", inside: "Who started this?", first: "The first message", day_topic: "What they obsessed over that day", day_who: "Who started the chaos", moment: "The group's moment", quote: "Who said it", finish: "How it ended", phrase: "Whose phrase", word: "Whose word", stat: "Who in the group...", number: "How many times", when: "What time", era: "Which era", fake: "The fake one", media: "Media round", secret: "Secrets round", vs: "Who vs. who", ai: "The impostor" };
+    const r = {}; for (const [k, v] of Object.entries(S.total || {})) { const m = /^r_(.+)_(up|down)$/.exec(k); if (m) (r[m[1]] ||= { up: 0, down: 0 })[m[2]] = v; }
+    const rl = Object.entries(r).map(([k, x]) => [k, x.up, x.up + x.down]).filter((x) => x[2] >= 3).sort((a, b) => b[1] / b[2] - a[1] / a[2]);
+    bars("rates", rl.map(([k, up, all]) => [KN[k] || k, Math.round((up / all) * 100), `${n(all)} ratings`]), "var(--c-money)", "", true);
+    $("pkRate").textContent = rl.length ? `Most liked: ${KN[rl[0][0]] || rl[0][0]}` : "";
+
+    // insights: a few plain sentences about the period
+    const ins = [];
+    if (started(t)) ins.push(["🎮", `${n(started(t))} games started, and ${pct(fin, started(t))} of them reached the end.`]);
+    if (seen) ins.push(["💰", sales ? `${n(sales)} groups bought: ${buyRate == null ? "–" : buyRate.toFixed(1) + "%"} of finished games, about ${usd(REV)}.` : "No purchases in this range yet."]);
+    if (worstPm) ins.push(["⚠️", `In premium, the biggest drop is at "${worstPm.to}": only ${worstPm.p} of people at "${worstPm.prev}" went on.`]);
+    if (outAll >= 3) { const top = out.slice().sort((a, b) => b[1] - a[1])[0]; ins.push(["🚪", `The most common way checkout ends without a purchase: ${top[0].replace(/^[^\p{L}]+/u, "").toLowerCase()} (${pct(top[1], outAll)} of attempts).`]); }
+    const src = byPrefix("src_").filter(([k]) => k !== "src_qr" && k !== "src_direct");
+    if (src.length) ins.push(["📣", `Top traffic source (excluding scans and direct visits): ${NAMES[src[0][0]] || src[0][0].slice(4)}, ${n(src[0][1])} visits.`]);
+    $("ins").innerHTML = ins.length ? ins.map(([e, s]) => `<li><em>${e}</em><span>${s}</span></li>`).join("") : '<li><em>⏳</em><span>No data in this range yet.</span></li>';
+
+    trend(from, to);
+    hours(from, to, hf, ht);
+  }
+
+  // a funnel: each step with its count and how many of the previous step went on; the worst step is marked
+  function funnel(el, steps, color) {
+    const main = steps.filter((s) => !s[2]), top = Math.max(1, main[0] ? main[0][1] : 1, ...steps.map((s) => s[1]));
+    let prev = null, worst = null;
+    const conv = steps.map((s) => { if (s[2]) return null; const c = prev && prev[1] ? s[1] / prev[1] : null; const o = { c, from: prev }; prev = s; return o; });
+    conv.forEach((o, i) => { if (o && o.c != null && o.c <= 1 && (!worst || o.c < worst.c)) worst = { c: o.c, i }; });
+    $(el).innerHTML = steps.some((s) => s[1]) ? steps.map((s, i) => {
+      const o = conv[i], w = worst && worst.i === i;
+      return `<div class="fs ${s[2] ? "sub" : ""} ${w ? "worst" : ""}"><div class="top"><span>${esc(s[0])}</span><b>${n(s[1])}</b></div><div class="track"><i style="width:${(s[1] / top) * 100}%;--fc:${color}"></i></div>${o && o.c != null ? `<span class="conv">${w ? "⚠️ Biggest drop-off here · " : ""}${pct(s[1], o.from[1])} of the previous step</span>` : ""}</div>`;
+    }).join("") : '<p class="empty">No data in this range yet</p>';
+    if (!worst) return null;
+    const ws = steps[worst.i], pv = conv[worst.i].from;
+    const clean = (s) => s.replace(/^[^\p{L}"]+/u, "");
+    return { to: clean(ws[0]), prev: clean(pv[0]), p: pct(ws[1], pv[1]) };
+  }
+  function bars(el, list, color, note = "", isPct = false) {
+    const m = Math.max(1, ...list.map((x) => x[1]));
+    $(el).innerHTML = (list.some((x) => x[1]) ? list.map(([l, v, sub]) => `<div class="row"><span>${esc(l)}</span><span class="track"><i style="width:${((isPct ? v / 100 : v / m)) * 100}%;--rc:${color}"></i></span><b>${isPct ? v + "%" : n(v)}${sub ? ` <span class="dim">· ${sub}</span>` : ""}</b></div>`).join("") : '<p class="empty">No data in this range yet</p>') + (note ? `<p class="note">${note}</p>` : "");
+  }
+  function kv(el, list) { $(el).innerHTML = list.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join(""); }
+
+  // games per day (up to 30 days), bars with a tooltip holding the whole day
+  function trend(from, to) {
+    const end = to, start = dayDiff(from, to) < 13 ? addDays(to, -13) : (dayDiff(from, to) > 29 ? addDays(to, -29) : from);
+    const days = []; for (let d = start < START ? START : start; d <= end; d = addDays(d, 1)) { const o = (S.days || {})[d] || {}; days.push({ d, g: started(o), v: o.visit || 0, p: o.players || 0, s: o.pm_unlocked || 0, f: o.finished || 0 }); }
+    $("trendTitle").textContent = `Games per day · last ${days.length} days`;
+    const W = 720, H = 220, L = 34, B = 26, T = 10, max = Math.max(1, ...days.map((x) => x.g)), step = Math.pow(10, Math.floor(Math.log10(max)));
+    const tick = [1, 2, 5, 10].map((k) => k * step).find((s) => max / s <= 4) || step * 10, top = Math.ceil(max / tick) * tick;
+    const bw = days.length ? (W - L) / days.length : W - L, y = (v) => T + (H - T - B) * (1 - v / top);
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Games started per day">`;
+    for (let v = 0; v <= top; v += tick) svg += `<line class="gl" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${n(v)}</text>`;
+    days.forEach((x, i) => {
+      const cx = L + i * bw, h = Math.max(0, y(0) - y(x.g)), w = Math.max(3, bw - 4), bx = cx + (bw - w) / 2;
+      svg += `<rect class="hl" data-i="${i}" x="${cx}" y="${T}" width="${bw}" height="${H - T - B}" opacity="0"/>`;
+      if (x.g) svg += `<path class="barm ${x.d === key(new Date()) ? "today" : ""}" d="M${bx},${y(0)} v${-(h - Math.min(4, h))} q0,-${Math.min(4, h)} ${Math.min(4, w / 2)},-${Math.min(4, h)} h${w - 2 * Math.min(4, w / 2)} q${Math.min(4, w / 2)},0 ${Math.min(4, w / 2)},${Math.min(4, h)} v${h - Math.min(4, h)} z"/>`;
+      if (days.length <= 14 || i % 2 === (days.length - 1) % 2) svg += `<text class="axis" x="${cx + bw / 2}" y="${H - 8}" text-anchor="middle">${fmtD(x.d)}</text>`;
+      svg += `<rect class="hit" data-i="${i}" x="${cx}" y="0" width="${bw}" height="${H}"/>`;
+    });
+    svg += `</svg><div class="tip" hidden></div>`;
+    const box = $("trend"); box.innerHTML = svg;
+    const tip = box.querySelector(".tip"), sv = box.querySelector("svg");
+    const show = (i, ev) => {
+      const x = days[i]; box.querySelectorAll(".hl").forEach((r) => r.setAttribute("opacity", r.dataset.i == i ? 1 : 0));
+      tip.innerHTML = `<b>${new Date(x.d + "T12:00").toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</b><span><span><i style="background:var(--c-games)"></i>Games</span><b>${n(x.g)}</b></span><span><span>Reached the end</span><b>${n(x.f)}</b></span><span><span>Visits</span><b>${n(x.v)}</b></span><span><span>Players</span><b>${n(x.p)}</b></span><span><span>💰 Purchases</span><b>${n(x.s)}</b></span>`;
+      tip.hidden = false; const r = box.getBoundingClientRect(), px = ((L + (i + .5) * bw) / W) * r.width;
+      tip.style.top = "4px"; tip.style.left = Math.min(Math.max(0, px - tip.offsetWidth / 2), r.width - tip.offsetWidth) + "px";
+    };
+    sv.querySelectorAll(".hit").forEach((h) => { h.addEventListener("pointerenter", (e) => show(+h.dataset.i, e)); h.addEventListener("pointerdown", (e) => show(+h.dataset.i, e)); });
+    sv.addEventListener("pointerleave", () => { tip.hidden = true; box.querySelectorAll(".hl").forEach((r) => r.setAttribute("opacity", 0)); });
+  }
+
+  // visits by hour over the chosen days
+  function hours(from, to, hf, ht) {
+    const v = Array(24).fill(0), gm = Array(24).fill(0);
+    for (const [d, o] of Object.entries(S.days || {})) { if (d < from || d > to) continue; for (const [k, x] of Object.entries(o)) { const m = HK.exec(k); if (!m) continue; if (m[2] === "visit") v[+m[1]] += x || 0; if (m[2] === "started" || m[2] === "single") gm[+m[1]] += x || 0; } }
+    const W = 720, H = 150, B = 22, T = 8, max = Math.max(1, ...v), bw = W / 24, inH = (h) => (hf <= ht ? h >= hf && h <= ht : h >= hf || h <= ht);
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Visits by hour" style="direction:ltr">`;
+    v.forEach((x, h) => { const bh = ((H - T - B) * x) / max, w = bw - 4; svg += `<rect class="barh" x="${h * bw + 2}" y="${H - B - bh}" width="${w}" height="${bh}" rx="3" opacity="${inH(h) ? 1 : .3}"><title>${pad(h)}:00 · ${n(x)} visits · ${n(gm[h])} games</title></rect>`; if (h % 3 === 0) svg += `<text class="axis" x="${h * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${pad(h)}</text>`; });
+    const peak = v.indexOf(max);
+    $("hours").innerHTML = v.some((x) => x) ? svg + `</svg><p class="note">Busiest: ${pad(peak)}:00 · ${n(max)} visits.</p>` : '<p class="empty">No data in this range yet</p>';
+  }
+
+  // live: who is here right now (English presence states are written as en_site, en_host, en_single, en_phone, en_lobby)
+  { let rows = [], denied = false;
+    const draw = () => {
+      const now = Date.now(), fresh = rows.filter((r) => typeof r.s === "string" && r.s.startsWith(EN) && now - r.t < 150000).map((r) => ({ ...r, s: r.s.slice(EN.length) })), c = (st) => fresh.filter((r) => r.s === st);
+      const single = c("single"), host = c("host"), phones = c("phone");
+      const people = single.reduce((a, r) => a + (r.n || 1), 0) + host.length + phones.length, games = single.length + host.length;
+      $("lvHead").textContent = `Right now: ${n(games)} games · ${n(people)} people playing`;
+      $("lvGames").textContent = n(games); $("lvLobby").textContent = n(c("lobby").length); $("lvPhones").textContent = n(phones.length); $("lvSite").textContent = n(c("site").length);
+      $("lvNote").textContent = denied ? "⚠️ Database rules are blocking the live counter" : `${n(fresh.length)} devices on the site right now · updates automatically`;
+    };
+    net.watchLive((r, d) => { rows = r; denied = !!d; draw(); });
+    setInterval(draw, 5000);
+    $("lvTest").onclick = () => { net.live("site"); $("lvTest").textContent = "✓ You're counted. Within a few seconds \"Browsing the site\" should go up by 1"; $("lvTest").disabled = true; }; }
+  $("again").onclick = load;
+  { const b = $("meBtn"), isMe = () => { try { return localStorage.getItem("miamar_me") === "1"; } catch { return false; } };
+    const draw = () => { b.textContent = isMe() ? "✓ This phone is not counted in the stats (tap to undo)" : "🙈 This is my phone: don't count what I do on the site"; };
+    b.onclick = () => { try { isMe() ? localStorage.removeItem("miamar_me") : localStorage.setItem("miamar_me", "1"); } catch {} draw(); }; draw(); }
+  load();
+})();
+</script>
+</body>
+</html>
