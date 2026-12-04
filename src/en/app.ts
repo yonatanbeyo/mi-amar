@@ -30,7 +30,7 @@ const stepsHtml = (os: "ios" | "android") => STEPS[os].map((s, i) => `<li><b>${i
 
 function home(err = "") {
   app.innerHTML = `
-  <header class="top"><span class="brand">Who Said It<i>?</i></span><a class="lang" href="/" hreflang="he" lang="he">עברית</a></header>
+  <header class="top"><span class="brand">Who Said It<i>?</i></span></header>
   <section class="hero">
     <p class="kick">WhatsApp Wrapped ${year}</p>
     <h1><span class="h1a">Your group chat,</span> <span class="h1b">wrapped.</span></h1>
